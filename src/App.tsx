@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { JsonRpcProvider } from 'ethers'
 import { ArrowDownLeft, ArrowUpRight, Bell, Copy, Eye, EyeOff, Globe2, LayoutDashboard, LockKeyhole, Plus, QrCode, Settings2, ShieldCheck, Wallet, ArrowLeftRight, ChevronDown } from 'lucide-react'
 
 const assets = [
@@ -17,6 +18,31 @@ export default function App() {
   const [hidden, setHidden] = useState(false)
   const [active, setActive] = useState('Overview')
   const [notice, setNotice] = useState('')
+  const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
+  const [latestBlock, setLatestBlock] = useState<number | null>(null)
+  const [networkMessage, setNetworkMessage] = useState('Connecting to DotOne RPC…')
+
+  useEffect(() => {
+    let active = true
+    const provider = new JsonRpcProvider('https://rpc.dotone.online', 505, { staticNetwork: true })
+    const checkNetwork = async () => {
+      try {
+        const network = await provider.getNetwork()
+        if (Number(network.chainId) !== 505) throw new Error('Unexpected network Chain ID')
+        const block = await provider.getBlockNumber()
+        if (!active) return
+        setLatestBlock(block)
+        setNetworkStatus('connected')
+        setNetworkMessage('Connected · DotOne Mainnet · Chain ID 505')
+      } catch {
+        if (!active) return
+        setNetworkStatus('error')
+        setNetworkMessage('RPC connection unavailable. Please try again later.')
+      }
+    }
+    void checkNetwork()
+    return () => { active = false; void provider.destroy() }
+  }, [])
 
   const copyAddress = async () => {
     try {
@@ -58,6 +84,21 @@ export default function App() {
             <div className="balance-change"><span>↗ 2.86%</span> <small>Past 24 hours · Demo data</small></div>
             <div className="balance-actions"><button className="primary-btn" onClick={() => setNotice('Wallet creation will be enabled after security setup.')}><Plus size={17} /> Create wallet</button><button className="secondary-btn" onClick={() => setNotice('Connect flow is not enabled in this prototype.')}><ArrowDownLeft size={17} /> Receive</button><button className="secondary-btn" onClick={() => setNotice('Send flow is not enabled in this prototype.')}><ArrowUpRight size={17} /> Send</button></div>
             <div className="balance-glow" />
+          </section>
+
+
+          <section className="network-status-card" aria-live="polite">
+            <div className="network-status-heading">
+              <div><span className="eyebrow">NETWORK CONNECTION</span><h2>DotOne Smart Chain</h2></div>
+              <span className={`connection-state ${networkStatus}`}><i />{networkStatus === 'connected' ? 'Connected' : networkStatus === 'error' ? 'Unavailable' : 'Checking'}</span>
+            </div>
+            <p>{networkMessage}</p>
+            <div className="network-stats">
+              <div><small>Chain ID</small><strong>505</strong></div>
+              <div><small>Native token</small><strong>DOTO</strong></div>
+              <div><small>Latest block</small><strong>{latestBlock === null ? '—' : latestBlock.toLocaleString()}</strong></div>
+            </div>
+            <small className="read-only-note">Read-only connection · No wallet keys or transactions are used.</small>
           </section>
 
           <div className="section-title"><div><h2>Your assets</h2><p>Track your multi-chain portfolio</p></div><button className="text-btn">View all <span>→</span></button></div>
