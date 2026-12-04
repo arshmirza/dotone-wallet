@@ -7,7 +7,7 @@ const assets = [
   { symbol: 'TON', name: 'Toncoin', amount: '245.00', value: '$1,470.00', change: '+5.2%', color: 'blue', mark: '◈' },
 ]
 
-const activity = [
+const navigation = [\n  { label: 'Overview', Icon: LayoutDashboard },\n  { label: 'My assets', Icon: Wallet },\n  { label: 'Activity', Icon: ArrowLeftRight },\n]\n\nconst activity = [
   { title: 'Received Bitcoin', detail: 'Today · 10:42 AM', amount: '+0.012 BTC', value: '+$814.20', incoming: true, symbol: '₿', color: 'orange' },
   { title: 'Sent Ethereum', detail: 'Yesterday · 6:18 PM', amount: '−0.15 ETH', value: '−$489.30', incoming: false, symbol: 'Ξ', color: 'purple' },
   { title: 'Received Toncoin', detail: 'Dec 02 · 2:05 PM', amount: '+50 TON', value: '+$300.00', incoming: true, symbol: '◈', color: 'blue' },
@@ -67,7 +67,7 @@ export default function App() {
 
           <div className="section-title activity-title"><div><h2>Recent activity</h2><p>Your latest wallet movements</p></div><button className="text-btn" onClick={() => setActive('Activity')}>See history <span>→</span></button></div>
           <section className="activity-card">
-            {activity.map((item, index) => <div className="activity-row" key={item.title}><div className={`activity-icon ${item.color}`}>{item.symbol}</div><div className="activity-description"><strong>{item.title}</strong><small>{item.detail}</small></div><div className="activity-amount"><strong className={item.incoming ? 'positive' : ''}>{item.amount}</strong><small>{item.value}</small></div><div className="activity-status">Demo</div></div>)}
+            {activity.map((item) => <div className="activity-row" key={item.title}><div className={`activity-icon ${item.color}`}>{item.symbol}</div><div className="activity-description"><strong>{item.title}</strong><small>{item.detail}</small></div><div className="activity-amount"><strong className={item.incoming ? 'positive' : ''}>{item.amount}</strong><small>{item.value}</small></div><div className="activity-status">Demo</div></div>)}
           </section>
 
           <div className="address-strip"><div className="address-icon"><LockKeyhole size={18} /></div><div><strong>Wallet address</strong><small>Demo only · No real funds connected</small></div><button className="copy-btn" onClick={copyAddress}><Copy size={15} /> Copy</button><button className="qr-btn" aria-label="Show QR code" onClick={() => setNotice('QR receive feature is coming soon.')}><QrCode size={18} /></button></div>
