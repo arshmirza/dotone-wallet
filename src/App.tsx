@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { JsonRpcProvider } from 'ethers'
+import { formatEther, getAddress, JsonRpcProvider } from 'ethers'
 import { ArrowDownLeft, ArrowUpRight, Bell, Copy, Eye, EyeOff, Globe2, LayoutDashboard, LockKeyhole, Plus, QrCode, Settings2, ShieldCheck, Wallet, ArrowLeftRight, ChevronDown } from 'lucide-react'
 
 const assets = [
@@ -13,7 +13,7 @@ const navigation = [
   { label: 'My assets', Icon: Wallet },
   { label: 'Activity', Icon: ArrowLeftRight },
 ]
-\nconst activity = [
+const activity = [
   { title: 'Received Bitcoin', detail: 'Today · 10:42 AM', amount: '+0.012 BTC', value: '+$814.20', incoming: true, symbol: '₿', color: 'orange' },
   { title: 'Sent Ethereum', detail: 'Yesterday · 6:18 PM', amount: '−0.15 ETH', value: '−$489.30', incoming: false, symbol: 'Ξ', color: 'purple' },
   { title: 'Received Toncoin', detail: 'Dec 02 · 2:05 PM', amount: '+50 TON', value: '+$300.00', incoming: true, symbol: '◈', color: 'blue' },
@@ -26,6 +26,10 @@ export default function App() {
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [latestBlock, setLatestBlock] = useState<number | null>(null)
   const [networkMessage, setNetworkMessage] = useState('Connecting to DotOne RPC…')
+  const [walletAddress, setWalletAddress] = useState('')
+  const [dotoBalance, setDotoBalance] = useState<string | null>(null)
+  const [balanceMessage, setBalanceMessage] = useState('Enter a public DotOne/EVM address to check its DOTO balance.')
+  const [balanceLoading, setBalanceLoading] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -48,6 +52,25 @@ export default function App() {
     void checkNetwork()
     return () => { active = false; void provider.destroy() }
   }, [])
+
+  const checkDotoBalance = async () => {
+    let provider: JsonRpcProvider | undefined
+    try {
+      const address = getAddress(walletAddress.trim())
+      setBalanceLoading(true)
+      setBalanceMessage('Reading balance from DotOne Mainnet…')
+      provider = new JsonRpcProvider('https://rpc.dotone.online', 505, { staticNetwork: true })
+      const balance = await provider.getBalance(address)
+      setDotoBalance(formatEther(balance))
+      setBalanceMessage(`Balance loaded for ${address.slice(0, 8)}…${address.slice(-6)}`)
+    } catch {
+      setDotoBalance(null)
+      setBalanceMessage('Invalid address or RPC request failed. Check the public address and try again.')
+    } finally {
+      setBalanceLoading(false)
+      if (provider) await provider.destroy()
+    }
+  }
 
   const copyAddress = async () => {
     try {
@@ -104,6 +127,22 @@ export default function App() {
               <div><small>Latest block</small><strong>{latestBlock === null ? '—' : latestBlock.toLocaleString()}</strong></div>
             </div>
             <small className="read-only-note">Read-only connection · No wallet keys or transactions are used.</small>
+          </section>
+
+
+          <section className="doto-balance-card">
+            <div className="eyebrow">ON-CHAIN BALANCE LOOKUP</div>
+            <h2>Check DOTO balance</h2>
+            <p>Read-only lookup using the public DotOne JSON-RPC endpoint. Only enter a public wallet address.</p>
+            <div className="address-input-row">
+              <input aria-label="Public wallet address" value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="0x… public wallet address" spellCheck={false} />
+              <button className="primary-btn" onClick={checkDotoBalance} disabled={balanceLoading || !walletAddress.trim()}>{balanceLoading ? 'Checking…' : 'Check balance'}</button>
+            </div>
+            <div className="balance-result" aria-live="polite">
+              <span>{balanceMessage}</span>
+              {dotoBalance !== null && <strong>{Number(dotoBalance).toLocaleString(undefined,{maximumFractionDigits:8})} DOTO</strong>}
+            </div>
+            <a className="explorer-link" href="https://dotscan.one/" target="_blank" rel="noreferrer">Open DotOne Explorer ↗</a>
           </section>
 
           <div className="section-title"><div><h2>Your assets</h2><p>Track your multi-chain portfolio</p></div><button className="text-btn">View all <span>→</span></button></div>
