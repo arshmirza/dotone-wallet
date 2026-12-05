@@ -11,71 +11,6 @@ type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
 type WalletData = { address: string; privateKey: string }
 type ActiveWallet = { address: string; privateKey: string }
 
-type BiometricRecord = { credentialId: string; salt: string; iv: string; ciphertext: string }
-const BIOMETRIC_KEY = 'dotone.wallet.biometric.v1'
-const toBase64Url = (bytes: Uint8Array) => toBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
-const fromBase64Url = (value: string) => fromBase64(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4))
-const readBiometricRecord = (): BiometricRecord | null => {
-  try { const value = localStorage.getItem(BIOMETRIC_KEY); return value ? JSON.parse(value) as BiometricRecord : null } catch { return null }
-}
-async function biometricKey(secret: Uint8Array, salt: Uint8Array) {
-  const material = await crypto.subtle.importKey('raw', asArrayBuffer(secret), 'HKDF', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: asArrayBuffer(salt), info: asArrayBuffer(new TextEncoder().encode('DotOne Wallet biometric unlock v1')) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
-}
-async function registerBiometric(salt: Uint8Array): Promise<{ credentialId: string; secret: Uint8Array }> {
-  if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) throw new Error('Biometric unlock requires a supported browser over HTTPS.')
-  const challenge = randomBytes(32)
-  const credential = await navigator.credentials.create({
-    publicKey: {
-      challenge: asArrayBuffer(challenge), rp: { name: 'DotOne Wallet' },
-      user: { id: asArrayBuffer(randomBytes(16)), name: 'dotone-wallet-user', displayName: 'DotOne Wallet user' },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
-      timeout: 60000,
-      extensions: { prf: { eval: { first: asArrayBuffer(salt) } } }
-    } as PublicKeyCredentialCreationOptions
-  }) as PublicKeyCredential | null
-  if (!credential) throw new Error('Biometric setup was cancelled.')
-  const enabled = credential.getClientExtensionResults() as unknown as { prf?: { enabled?: boolean } }
-  if (!enabled.prf?.enabled) throw new Error('This device/browser does not support secure biometric key derivation (WebAuthn PRF).')
-  const credentialId = toBase64Url(new Uint8Array(credential.rawId))
-  const secret = await biometricSecret(credentialId, salt)
-  return { credentialId, secret }
-}
-async function biometricSecret(credentialId: string, salt: Uint8Array): Promise<Uint8Array> {
-  if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) throw new Error('Biometric unlock requires a supported browser over HTTPS.')
-  const challenge = randomBytes(32)
-  const credential = await navigator.credentials.get({
-    publicKey: {
-      challenge: asArrayBuffer(challenge),
-      allowCredentials: [{ type: 'public-key', id: asArrayBuffer(fromBase64Url(credentialId)) }],
-      userVerification: 'required',
-      timeout: 60000,
-      extensions: { prf: { eval: { first: asArrayBuffer(salt) } } }
-    } as PublicKeyCredentialRequestOptions
-  }) as PublicKeyCredential | null
-  if (!credential) throw new Error('Biometric authentication was cancelled.')
-  const result = credential.getClientExtensionResults() as unknown as { prf?: { results?: { first?: ArrayBuffer } } }
-  const first = result.prf?.results?.first
-  if (!first) throw new Error('Secure biometric key derivation is unavailable in this browser.')
-  return new Uint8Array(first)
-}
-async function encryptWithBiometric(data: WalletData, secret: Uint8Array, salt: Uint8Array) {
-  const iv = randomBytes(12)
-  const key = await biometricKey(secret, salt)
-  const plain = asArrayBuffer(new TextEncoder().encode(JSON.stringify(data)))
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: asArrayBuffer(iv) }, key, plain)
-  return { iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)) }
-}
-async function decryptWithBiometric(record: BiometricRecord, secret: Uint8Array) {
-  const salt = fromBase64(record.salt)
-  const key = await biometricKey(secret, salt)
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: asArrayBuffer(fromBase64(record.iv)) }, key, asArrayBuffer(fromBase64(record.ciphertext)))
-  const parsed = JSON.parse(new TextDecoder().decode(plain)) as WalletData
-  if (!parsed.privateKey || getAddress(parsed.address) !== new EthersWallet(parsed.privateKey).address) throw new Error('Wallet data validation failed')
-  return parsed
-}
-
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0))
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length))
@@ -121,7 +56,6 @@ function readStoredWallet(): StoredWallet | null {
 
 export default function App() {
   const [storedExists, setStoredExists] = useState(() => Boolean(readStoredWallet()))
-  const [biometricExists, setBiometricExists] = useState(() => Boolean(readBiometricRecord()))
   const [wallet, setWallet] = useState<ActiveWallet | null>(null)
   const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>(() => readStoredWallet() ? 'unlock' : 'home')
   const [password, setPassword] = useState('')
@@ -225,38 +159,6 @@ export default function App() {
     } finally { setBusy(false) }
   }
 
-  const enableBiometric = async () => {
-    if (!wallet) return
-    setBusy(true)
-    try {
-      const salt = randomBytes(32)
-      const registered = await registerBiometric(salt)
-      const encrypted = await encryptWithBiometric(wallet, registered.secret, salt)
-      const record: BiometricRecord = { credentialId: registered.credentialId, salt: toBase64(salt), ...encrypted }
-      localStorage.setItem(BIOMETRIC_KEY, JSON.stringify(record))
-      setBiometricExists(true)
-      setNotice('Biometric unlock enabled on this device.')
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Biometric setup failed.')
-    } finally { setBusy(false) }
-  }
-
-  const unlockBiometric = async () => {
-    const record = readBiometricRecord()
-    if (!record) { setBiometricExists(false); setNotice('Biometric unlock is not configured.'); return }
-    setBusy(true)
-    try {
-      const secret = await biometricSecret(record.credentialId, fromBase64(record.salt))
-      const data = await decryptWithBiometric(record, secret)
-      setWallet(data)
-      setLastActivity(Date.now())
-      setScreen('home')
-      setNotice('Wallet unlocked with device authentication.')
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Biometric authentication failed.')
-    } finally { setBusy(false) }
-  }
-
   const unlockWallet = async () => {
     const record = readStoredWallet()
     if (!record) { setStoredExists(false); setScreen('home'); setNotice('No saved wallet was found on this device.'); return }
@@ -312,8 +214,6 @@ export default function App() {
     const accepted = window.confirm('This removes the encrypted wallet from this browser. Continue only if you have your recovery phrase safely backed up.')
     if (!accepted) return
     localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(BIOMETRIC_KEY)
-    setBiometricExists(false)
     setStoredExists(false)
     setWallet(null)
     setPassword('')
@@ -355,7 +255,6 @@ export default function App() {
               <input className="field" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoFocus/>
               <button className="primary-btn full" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock wallet'} <LockKeyhole size={17}/></button>
             </form>
-            {biometricExists && <button className="secondary-btn full" disabled={busy} onClick={() => void unlockBiometric()}><ShieldCheck size={17}/> Unlock with fingerprint / device security</button>}
             <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword('') }}>Restore using recovery phrase</button>
           </> : screen === 'create' ? <>
             <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
@@ -419,8 +318,6 @@ export default function App() {
           <div className="security-row"><span>Encrypted local storage</span><strong>Enabled</strong></div>
           <div className="security-row"><span>Automatic lock</span><strong>5 minutes</strong></div>
           <div className="security-row"><span>Network</span><strong>Chain ID {CHAIN_ID} · Block {latestBlock ?? '—'}</strong></div>
-          {!biometricExists && <button className="secondary-btn full" disabled={busy} onClick={() => void enableBiometric()}><ShieldCheck size={17}/> Enable fingerprint / device authentication</button>}
-          {biometricExists && <div className="security-row"><span>Biometric unlock</span><strong>Enabled on this device</strong></div>}
           <button className="danger-button" onClick={lockWallet}><LockKeyhole size={16}/> Lock wallet now</button>
         </section>
         <button className="text-button remove-button" onClick={resetLocalWallet}><LogOut size={15}/> Remove encrypted wallet from this device</button>
