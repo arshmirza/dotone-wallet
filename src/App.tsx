@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet, type HDNodeWallet } from 'ethers'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, Wallet, RefreshCw } from 'lucide-react'
+import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const RPC_URL = 'https://rpc.dotone.online'
