@@ -37,3 +37,44 @@
 .remove-button{margin-top:16px;color:#d99a91}.disclaimer{text-align:center;color:#748980;font-size:10px;line-height:1.6;margin:22px auto 0;max-width:560px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:30;background:#d9f7e9;color:#10271e;padding:11px 17px;border-radius:9px;font-size:11px;box-shadow:0 8px 30px #0008;max-width:calc(100% - 30px);text-align:center}
 @media(max-width:540px){.auth-shell{padding:14px}.auth-card{padding:23px 19px;border-radius:16px}.phrase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wallet-header{height:64px;padding:0 16px}.wallet-content{margin:26px auto}.main-balance{padding:19px}.welcome-row h1{font-size:26px}.network-chip{font-size:9px;padding:7px 9px}.panel{padding:16px}.security-row{font-size:9px}.security-row strong{font-size:9px}}
+
+
+/* TON-inspired DotOne wallet refresh */
+.wallet-shell{padding-bottom:105px;background:radial-gradient(ellipse at 50% -18%,#183b31 0,transparent 42%),#080e12}
+.wallet-content{width:min(620px,calc(100% - 32px));margin:30px auto 38px}
+.welcome-row{margin-bottom:20px}.welcome-row h1,.tab-page h1{font-size:29px}
+.main-balance{position:relative;overflow:hidden;padding:25px;border:1px solid #34715a;border-radius:20px;background:linear-gradient(145deg,#153b30 0%,#102722 58%,#102027 100%);box-shadow:0 20px 60px #0004}
+.main-balance:after{content:".1.1";position:absolute;right:17px;top:24px;color:#c1ffe0;opacity:.055;font:700 72px 'Pixelify Sans',sans-serif;pointer-events:none}
+.balance-label{align-items:center;color:#a8c9b9;font-size:10px;letter-spacing:1.6px}
+.balance-eye{display:grid;place-items:center;border:0;background:transparent;color:#a8d7c0;padding:3px}
+.balance-number{position:relative;z-index:1;font-size:clamp(34px,8vw,48px);margin:24px 0 7px}
+.balance-number span{font-size:13px;color:#9ebbad}
+.balance-caption{min-height:16px}
+.action-row{gap:12px;margin-top:27px}
+.action-button{min-height:48px;border-radius:12px;font-size:12px}
+.disabled-action{background:#203a32;color:#9bb4a8;border-color:#416052}
+.asset-section{margin-top:27px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title h2{font:600 17px 'Pixelify Sans',sans-serif;margin:0 0 4px}
+.section-title p{font-size:10px;color:#829990;margin:0}
+.asset-count{font-size:9px;letter-spacing:1px;color:#8ab9a4;border:1px solid #2e5144;border-radius:20px;padding:6px 9px}
+.asset-row{width:100%;display:flex;align-items:center;gap:12px;padding:14px 13px;border:1px solid #294139;border-radius:14px;background:#101b1e;color:#eaf4ef;text-align:left}
+.coin-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;font:700 20px 'Pixelify Sans',sans-serif}
+.doto-icon{background:linear-gradient(145deg,#a5f2d0,#42c99a);color:#08241b}
+.asset-name,.asset-amount{display:flex;flex-direction:column;gap:5px}
+.asset-name{flex:1}.asset-name strong,.asset-amount strong{font-size:12px}
+.asset-name small,.asset-amount small{font-size:9px;color:#829990}
+.asset-amount{text-align:right}.asset-row>svg{color:#77988a}
+.asset-note{display:flex;align-items:flex-start;gap:8px;margin:12px 3px 0;color:#7f9a8d;font-size:9px;line-height:1.6}
+.asset-note svg{flex:0 0 auto;color:#79dcb4}
+.address-panel{margin-top:18px}
+.bottom-nav{position:fixed;z-index:20;bottom:0;left:0;right:0;height:76px;padding:8px max(22px,calc((100vw - 460px)/2)) max(8px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:#0b1515f2;border-top:1px solid #294239;backdrop-filter:blur(18px)}
+.nav-item{min-width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:#779087;font-size:9px}
+.nav-item.active{color:#8ce5bd}.nav-item.active svg{filter:drop-shadow(0 0 7px #65dba5aa)}
+.tab-page{min-height:55vh;padding-top:5px}.tab-page h1{margin:0 0 8px}
+.empty-state{margin-top:34px;padding:38px 24px;text-align:center;border:1px solid #294239;border-radius:18px;background:#101b1e}
+.empty-icon{width:54px;height:54px;margin:0 auto 17px;display:grid;place-items:center;border-radius:16px;background:#17382d;color:#8ce5bd}
+.empty-state h2{font:600 17px 'Pixelify Sans',sans-serif;margin:0 0 9px}
+.empty-state p{max-width:330px;margin:0 auto;color:#879d93;font-size:11px;line-height:1.7}
+.tab-page .security-panel{margin-top:22px}
+@media(max-width:540px){.wallet-content{margin:24px auto 30px}.main-balance{padding:21px}.bottom-nav{height:72px}.asset-row{padding:12px}.balance-number{margin-top:21px}}
