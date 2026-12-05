@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatEther, getAddress, JsonRpcProvider } from 'ethers'
+import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
 import { ArrowDownLeft, ArrowUpRight, Bell, Copy, Eye, EyeOff, Globe2, LayoutDashboard, LockKeyhole, Plus, QrCode, Settings2, ShieldCheck, Wallet, ArrowLeftRight, ChevronDown } from 'lucide-react'
 
 const assets = [
@@ -25,6 +25,9 @@ export default function App() {
   const [dotoBalance, setDotoBalance] = useState<string | null>(null)
   const [balanceMessage, setBalanceMessage] = useState('Enter a public DotOne/EVM address to check its DOTO balance.')
   const [balanceLoading, setBalanceLoading] = useState(false)
+  const [createdWallet, setCreatedWallet] = useState<EthersWallet | null>(null)
+  const [showRecovery, setShowRecovery] = useState(false)
+  const [backupConfirmed, setBackupConfirmed] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -67,6 +70,20 @@ export default function App() {
     }
   }
 
+  const createNewWallet = () => {
+    try {
+      const wallet = EthersWallet.createRandom()
+      setCreatedWallet(wallet)
+      setWalletAddress(wallet.address)
+      setDotoBalance(null)
+      setBalanceMessage('Wallet created locally. Check its on-chain balance below.')
+      setBackupConfirmed(false)
+      setShowRecovery(true)
+    } catch {
+      setNotice('Wallet generation failed. Please try again on a secure device.')
+    }
+  }
+
   const copyAddress = async () => {
     try {
       await navigator.clipboard.writeText('EQDemoDotOneWalletAddressOnly')
@@ -103,9 +120,9 @@ export default function App() {
 
           <section className="balance-card">
             <div className="balance-top"><span>Wallet status</span><LockKeyhole size={17} /></div>
-            <div className="balance-value" style={{ fontSize: 'clamp(22px, 4vw, 30px)' }}>No wallet created</div>
-            <div className="balance-change"><span>Not connected</span> <small>Create or import a wallet to show its balance here. Public address lookup below is separate.</small></div>
-            <div className="balance-actions"><button className="primary-btn" onClick={() => setNotice('Wallet creation will be enabled after security setup.')}><Plus size={17} /> Create wallet</button><button className="secondary-btn" onClick={() => setNotice('Connect flow is not enabled in this prototype.')}><ArrowDownLeft size={17} /> Receive</button><button className="secondary-btn" onClick={() => setNotice('Send flow is not enabled in this prototype.')}><ArrowUpRight size={17} /> Send</button></div>
+            <div className="balance-value" style={{ fontSize: 'clamp(22px, 4vw, 30px)' }}>{createdWallet ? 'Wallet created' : 'No wallet created'}</div>
+            <div className="balance-change"><span>{createdWallet ? 'Local session only' : 'Not connected'}</span> <small>{createdWallet ? `${createdWallet.address.slice(0, 10)}…${createdWallet.address.slice(-8)}` : 'Create a new wallet. Public address lookup below is separate.'}</small></div>
+            <div className="balance-actions"><button className="primary-btn" onClick={createNewWallet}><Plus size={17} /> Create wallet</button><button className="secondary-btn" onClick={() => setNotice('Connect flow is not enabled in this prototype.')}><ArrowDownLeft size={17} /> Receive</button><button className="secondary-btn" onClick={() => setNotice('Send flow is not enabled in this prototype.')}><ArrowUpRight size={17} /> Send</button></div>
             <div className="balance-glow" />
           </section>
 
@@ -154,6 +171,7 @@ export default function App() {
           <footer>© 2026 DotOne Wallet <span>Built for your freedom.</span></footer>
         </div>
       </section>
+      {showRecovery && createdWallet && <div className="wallet-modal-backdrop"><section className="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-title"><div className="eyebrow">SECRET RECOVERY PHRASE</div><h2 id="recovery-title">Back up your new wallet</h2><p>Write these 12 words down in the correct order and keep them offline. Anyone with this phrase can control the wallet.</p><div className="recovery-words">{createdWallet.mnemonic?.phrase.split(' ').map((word, index) => <div key={index}><small>{index + 1}</small><strong>{word}</strong></div>)}</div><div className="recovery-warning">Never share this phrase. DotOne Wallet will not send it to any server. This prototype keeps the wallet only in memory; refreshing or closing the page will lose access unless you have saved the phrase.</div><label className="backup-confirm"><input type="checkbox" checked={backupConfirmed} onChange={event => setBackupConfirmed(event.target.checked)} /> I have safely written down my recovery phrase.</label><div className="wallet-modal-actions"><button className="secondary-btn" onClick={() => setShowRecovery(false)}>Close</button><button className="primary-btn" disabled={!backupConfirmed} onClick={() => { setShowRecovery(false); setNotice('Wallet created in this browser session. Keep your recovery phrase safe.') }}>Continue</button></div></section></div>}
       {notice && <div className="toast" role="status">{notice}</div>}
       <div className="prototype-note"><ShieldCheck size={15} /> Prototype preview · Never send real funds to this interface</div>
     </main>
