@@ -8,11 +8,6 @@ const assets = [
   { symbol: 'TON', name: 'Toncoin', amount: '245.00', value: '$1,470.00', change: '+5.2%', color: 'blue', mark: '◈' },
 ]
 
-const navigation = [
-  { label: 'Overview', Icon: LayoutDashboard },
-  { label: 'My assets', Icon: Wallet },
-  { label: 'Activity', Icon: ArrowLeftRight },
-]
 const activity = [
   { title: 'Received Bitcoin', detail: 'Today · 10:42 AM', amount: '+0.012 BTC', value: '+$814.20', incoming: true, symbol: '₿', color: 'orange' },
   { title: 'Sent Ethereum', detail: 'Yesterday · 6:18 PM', amount: '−0.15 ETH', value: '−$489.30', incoming: false, symbol: 'Ξ', color: 'purple' },
