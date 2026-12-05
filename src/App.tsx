@@ -56,7 +56,7 @@ function readStoredWallet(): StoredWallet | null {
 export default function App() {
   const [storedExists, setStoredExists] = useState(() => Boolean(readStoredWallet()))
   const [wallet, setWallet] = useState<ActiveWallet | null>(null)
-  const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>('home')
+  const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>(() => readStoredWallet() ? 'unlock' : 'home')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phraseInput, setPhraseInput] = useState('')
@@ -220,7 +220,7 @@ export default function App() {
     setNotice('Encrypted wallet removed from this device.')
   }
 
-  if (showPhrase && recoveryPhrase) {
+  if (recoveryPhrase) {
     return (
       <main className="auth-shell">
         <section className="auth-card recovery-card">
