@@ -14,11 +14,12 @@ type ActiveWallet = { address: string; privateKey: string }
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0))
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length))
+const asArrayBuffer = (value: Uint8Array) => Uint8Array.from(value).buffer as ArrayBuffer
 
 async function deriveEncryptionKey(password: string, salt: Uint8Array) {
-  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'])
+  const material = await crypto.subtle.importKey('raw', asArrayBuffer(new TextEncoder().encode(password)), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: asArrayBuffer(salt), iterations: 310000, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -31,14 +32,14 @@ async function encryptWallet(data: WalletData, password: string): Promise<Stored
   const iv = randomBytes(12)
   const key = await deriveEncryptionKey(password, salt)
   const plaintext = new TextEncoder().encode(JSON.stringify(data))
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: asArrayBuffer(iv) }, key, asArrayBuffer(plaintext))
   return { version: 1, salt: toBase64(salt), iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)) }
 }
 
 async function decryptWallet(record: StoredWallet, password: string): Promise<WalletData> {
   if (record.version !== 1) throw new Error('Unsupported wallet format')
   const key = await deriveEncryptionKey(password, fromBase64(record.salt))
-  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(record.iv) }, key, fromBase64(record.ciphertext))
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: asArrayBuffer(fromBase64(record.iv)) }, key, asArrayBuffer(fromBase64(record.ciphertext)))
   const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as WalletData
   if (!parsed.privateKey || getAddress(parsed.address) !== new EthersWallet(parsed.privateKey).address) throw new Error('Wallet data validation failed')
   return parsed
