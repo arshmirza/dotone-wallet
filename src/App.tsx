@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Wallet, Activity, Settings, ChevronRight } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const RPC_URL = 'https://rpc.dotone.online'
@@ -71,6 +71,7 @@ export default function App() {
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [latestBlock, setLatestBlock] = useState<number | null>(null)
   const [showAddress, setShowAddress] = useState(false)
+  const [activeTab, setActiveTab] = useState<'wallet' | 'activity' | 'settings'>('wallet')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
 
@@ -223,106 +224,67 @@ export default function App() {
 
   if (recoveryPhrase) {
     return (
-      <main className="auth-shell">
-        <section className="auth-card recovery-card">
-          <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
-          <div className="security-icon"><ShieldCheck size={25} /></div>
-          <p className="eyebrow">BACKUP REQUIRED · SHOWN ONCE</p>
-          <h1>Your recovery phrase</h1>
-          <p className="muted">Write these words down in order and store them offline. Anyone who has them can control your funds. DotOne cannot recover them for you.</p>
-          <div className="phrase-box">
-            <button className="reveal-toggle" onClick={() => setShowPhrase(value => !value)}>{showPhrase ? <EyeOff size={16}/> : <Eye size={16}/>} {showPhrase ? 'Hide phrase' : 'Show phrase'}</button>
-            {showPhrase && <div className="phrase-grid">{recoveryPhrase.split(' ').map((word, index) => <div className="phrase-word" key={index}><small>{index + 1}</small><strong>{word}</strong></div>)}</div>}
-          </div>
-          <div className="warning-box">Never take a screenshot, send this phrase in a message, or enter it on a website. DotOne will never ask you to share it.</div>
-          <label className="check-line"><input type="checkbox" checked={phraseConfirmed} onChange={event => setPhraseConfirmed(event.target.checked)} /> I have written down and safely stored my recovery phrase.</label>
-          <button className="primary-btn full" disabled={!phraseConfirmed} onClick={completeBackup}>I have backed it up <ArrowDownLeft size={17}/></button>
-        </section>
-      </main>
-    )
-  }
-
-  if (!wallet) {
-    return (
-      <main className="auth-shell">
-        <section className="auth-card">
-          <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
-          <div className="security-icon"><LockKeyhole size={24}/></div>
-          {screen === 'unlock' && storedExists ? <>
-            <p className="eyebrow">SECURE ACCESS</p><h1>Unlock your wallet</h1><p className="muted">Your encrypted wallet is saved on this device.</p>
-            <form onSubmit={event => { event.preventDefault(); void unlockWallet() }}>
-              <label className="field-label">Wallet password</label>
-              <input className="field" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoFocus/>
-              <button className="primary-btn full" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock wallet'} <LockKeyhole size={17}/></button>
-            </form>
-            <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword('') }}>Restore using recovery phrase</button>
-          </> : screen === 'create' ? <>
-            <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
-            <form onSubmit={event => { event.preventDefault(); void createWallet() }}>
-              <label className="field-label">Create password <span>12+ characters</span></label>
-              <input className="field" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 12 characters"/>
-              <label className="field-label">Confirm password</label>
-              <input className="field" type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter password again"/>
-              <button className="primary-btn full" disabled={busy}>{busy ? 'Creating securely…' : 'Create wallet'} <Plus size={17}/></button>
-            </form>
-            <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword('') }}>I already have a recovery phrase</button>
-          </> : screen === 'restore' ? <>
-            <p className="eyebrow">IMPORT EXISTING WALLET</p><h1>Restore wallet</h1><p className="muted">Enter your recovery phrase only on this trusted device. It is used locally to restore your wallet.</p>
-            <form onSubmit={event => { event.preventDefault(); void restoreWallet() }}>
-              <label className="field-label">Recovery phrase</label>
-              <textarea ref={phraseRef} className="field phrase-input" value={phraseInput} onChange={event => setPhraseInput(event.target.value)} placeholder="Enter your recovery words separated by spaces" autoComplete="off" spellCheck={false}/>
-              <label className="field-label">Create a new password <span>12+ characters</span></label>
-              <input className="field" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 12 characters"/>
-              <label className="field-label">Confirm password</label>
-              <input className="field" type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter password again"/>
-              <button className="primary-btn full" disabled={busy}>{busy ? 'Restoring securely…' : 'Restore and encrypt wallet'} <KeyRound size={17}/></button>
-            </form>
-            <button className="text-button" onClick={() => { setScreen(storedExists ? 'unlock' : 'home'); setPhraseInput(''); setPassword(''); setConfirmPassword('') }}>Back</button>
-          </> : <>
-            <p className="eyebrow">YOUR SELF-CUSTODY WALLET</p><h1>Welcome to DotOne</h1><p className="muted">Create a new wallet or restore an existing one. Your encrypted wallet stays in this browser.</p>
-            <button className="primary-btn full" onClick={() => setScreen('create')}><Plus size={17}/> Create new wallet</button>
-            <button className="secondary-btn full" onClick={() => setScreen('restore')}><RefreshCw size={17}/> Restore existing wallet</button>
-            {storedExists && <button className="text-button" onClick={() => setScreen('unlock')}>Unlock saved wallet</button>}
-          </>}
-          {notice && <div className="notice" role="status">{notice}</div>}
-          <div className="auth-foot"><ShieldCheck size={15}/> Non-custodial · Keys encrypted locally</div>
-        </section>
-      </main>
-    )
-  }
-
-  return (
     <main className="wallet-shell">
       <header className="wallet-header">
         <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
-        <div className="header-actions"><span className={'network-chip ' + networkStatus}><i/>DotOne {networkStatus === 'connected' ? 'Connected' : networkStatus === 'error' ? 'Offline' : 'Checking'}</span><button className="icon-button" onClick={lockWallet} aria-label="Lock wallet"><LockKeyhole size={18}/></button></div>
+        <div className="header-actions">
+          <span className={'network-chip ' + networkStatus}><i/>DotOne {networkStatus === 'connected' ? 'Connected' : networkStatus === 'error' ? 'Offline' : 'Checking'}</span>
+          <button className="icon-button" onClick={lockWallet} aria-label="Lock wallet"><LockKeyhole size={18}/></button>
+        </div>
       </header>
       <section className="wallet-content">
-        <div className="welcome-row"><div><p className="eyebrow">YOUR SELF-CUSTODY WALLET</p><h1>My wallet</h1><p className="muted">Your assets, under your control.</p></div><button className="icon-button" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={18}/></button></div>
-        <section className="main-balance">
-          <div className="balance-label"><span>DOTONE MAINNET BALANCE</span><LockKeyhole size={16}/></div>
-          <div className="balance-number">{balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 8 })}<span> DOTO</span></div>
-          <p className="balance-caption">{balanceStatus}</p>
-          <div className="action-row">
-            <button className="action-button" onClick={copyAddress}><ArrowDownLeft size={18}/> Receive</button>
-            <button className="action-button disabled-action" disabled title="Sending is not enabled until transaction signing and review are completed"><ArrowUpRight size={18}/> Send <small>Coming soon</small></button>
+        {activeTab === 'wallet' && <>
+          <div className="welcome-row">
+            <div><p className="eyebrow">YOUR SELF-CUSTODY WALLET</p><h1>My wallet</h1><p className="muted">Your assets, under your control.</p></div>
+            <button className="icon-button" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={18}/></button>
           </div>
-        </section>
-        <section className="panel">
-          <div className="panel-heading"><div><h2>Wallet address</h2><p>Your public DotOne address</p></div><button className="icon-button" onClick={() => setShowAddress(value => !value)} aria-label="Toggle address visibility">{showAddress ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>
-          <div className="address-value">{showAddress ? wallet.address : wallet.address.slice(0, 8) + '••••••••••••••••' + wallet.address.slice(-6)}</div>
-          <button className="copy-address" onClick={copyAddress}><Copy size={15}/> Copy public address</button>
-        </section>
-        <section className="panel security-panel">
-          <div className="panel-heading"><div><h2><ShieldCheck size={18}/> Security</h2><p>Your wallet is encrypted on this device.</p></div><span className="secure-tag">Protected</span></div>
-          <div className="security-row"><span>Encrypted local storage</span><strong>Enabled</strong></div>
-          <div className="security-row"><span>Automatic lock</span><strong>5 minutes</strong></div>
-          <div className="security-row"><span>Network</span><strong>Chain ID {CHAIN_ID} · Block {latestBlock ?? '—'}</strong></div>
-          <button className="danger-button" onClick={lockWallet}><LockKeyhole size={16}/> Lock wallet now</button>
-        </section>
-        <button className="text-button remove-button" onClick={resetLocalWallet}><LogOut size={15}/> Remove encrypted wallet from this device</button>
-        <p className="disclaimer">Only the native DOTO balance is connected at this stage. Other tokens and sending are not yet enabled. Never deposit funds until the wallet has been independently security-reviewed.</p>
+          <section className="main-balance">
+            <div className="balance-label"><span>TOTAL PORTFOLIO</span><button className="balance-eye" onClick={() => setShowAddress(value => !value)} aria-label="Toggle balance visibility">{showAddress ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div>
+            <div className="balance-number">{showAddress ? '••••••••' : balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 8 })}<span> DOTO</span></div>
+            <p className="balance-caption">{balanceStatus}</p>
+            <div className="action-row">
+              <button className="action-button" onClick={copyAddress}><ArrowDownLeft size={18}/> Receive</button>
+              <button className="action-button disabled-action" disabled title="Sending is not enabled until transaction signing and review are completed"><ArrowUpRight size={18}/> Send</button>
+            </div>
+          </section>
+          <section className="asset-section">
+            <div className="section-title"><div><h2>Assets</h2><p>Your on-chain holdings</p></div><span className="asset-count">01 ASSET</span></div>
+            <button className="asset-row" onClick={checkBalance}>
+              <span className="coin-icon doto-icon">D</span>
+              <span className="asset-name"><strong>DotOne</strong><small>DOTO · Mainnet</small></span>
+              <span className="asset-amount"><strong>{balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 6 })}</strong><small>{balance === null ? 'Balance unavailable' : 'DOTO'}</small></span>
+              <ChevronRight size={16}/>
+            </button>
+            <div className="asset-note"><ShieldCheck size={15}/> Only verified, connected assets are shown. More networks will be added after integration.</div>
+          </section>
+          <section className="panel address-panel">
+            <div className="panel-heading"><div><h2>Wallet address</h2><p>Your public DotOne address</p></div><button className="icon-button" onClick={() => setShowAddress(value => !value)} aria-label="Toggle address visibility">{showAddress ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>
+            <div className="address-value">{showAddress ? wallet.address : wallet.address.slice(0, 8) + '••••••••••••••••' + wallet.address.slice(-6)}</div>
+            <button className="copy-address" onClick={copyAddress}><Copy size={15}/> Copy public address</button>
+          </section>
+        </>}
+        {activeTab === 'activity' && <section className="tab-page">
+          <p className="eyebrow">TRANSACTION RECORD</p><h1>Activity</h1><p className="muted">Your wallet transactions in one place.</p>
+          <div className="empty-state"><span className="empty-icon"><Activity size={25}/></span><h2>No activity yet</h2><p>Transactions will appear here when transaction history indexing is connected. No sample transactions are displayed.</p></div>
+        </section>}
+        {activeTab === 'settings' && <section className="tab-page">
+          <p className="eyebrow">PREFERENCES & PROTECTION</p><h1>Settings</h1><p className="muted">Manage access to your DotOne wallet.</p>
+          <section className="panel security-panel">
+            <div className="panel-heading"><div><h2><ShieldCheck size={18}/> Security</h2><p>Your wallet is encrypted on this device.</p></div><span className="secure-tag">Protected</span></div>
+            <div className="security-row"><span>Encrypted local storage</span><strong>Enabled</strong></div>
+            <div className="security-row"><span>Automatic lock</span><strong>5 minutes</strong></div>
+            <div className="security-row"><span>Network</span><strong>Chain ID {CHAIN_ID} · Block {latestBlock ?? '—'}</strong></div>
+            <button className="danger-button" onClick={lockWallet}><LockKeyhole size={16}/> Lock wallet now</button>
+          </section>
+          <button className="text-button remove-button" onClick={resetLocalWallet}><LogOut size={15}/> Remove encrypted wallet from this device</button>
+          <p className="disclaimer">Only the native DOTO balance is connected at this stage. Sending and other networks are not enabled. Do not deposit funds until the wallet has been independently security-reviewed.</p>
+        </section>}
       </section>
+      <nav className="bottom-nav" aria-label="Main navigation">
+        <button className={activeTab === 'wallet' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('wallet')}><Wallet size={19}/><span>Wallet</span></button>
+        <button className={activeTab === 'activity' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('activity')}><Activity size={19}/><span>Activity</span></button>
+        <button className={activeTab === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('settings')}><Settings size={19}/><span>Settings</span></button>
+      </nav>
       {notice && <div className="toast" role="status">{notice}</div>}
     </main>
   )
