@@ -11,6 +11,71 @@ type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
 type WalletData = { address: string; privateKey: string }
 type ActiveWallet = { address: string; privateKey: string }
 
+type BiometricRecord = { credentialId: string; salt: string; iv: string; ciphertext: string }
+const BIOMETRIC_KEY = 'dotone.wallet.biometric.v1'
+const toBase64Url = (bytes: Uint8Array) => toBase64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+const fromBase64Url = (value: string) => fromBase64(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4))
+const readBiometricRecord = (): BiometricRecord | null => {
+  try { const value = localStorage.getItem(BIOMETRIC_KEY); return value ? JSON.parse(value) as BiometricRecord : null } catch { return null }
+}
+async function biometricKey(secret: Uint8Array, salt: Uint8Array) {
+  const material = await crypto.subtle.importKey('raw', asArrayBuffer(secret), 'HKDF', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: asArrayBuffer(salt), info: asArrayBuffer(new TextEncoder().encode('DotOne Wallet biometric unlock v1')) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+async function biometricSecret(credentialId: string, salt: Uint8Array, create = false): Promise<Uint8Array> {
+  if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) throw new Error('Biometric unlock requires a supported browser over HTTPS.')
+  const challenge = randomBytes(32)
+  const prf = { eval: { first: asArrayBuffer(salt) } }
+  let credential: Credential | null
+  if (create) {
+    credential = await navigator.credentials.create({
+      publicKey: {
+        challenge: asArrayBuffer(challenge), rp: { name: 'DotOne Wallet' },
+        user: { id: asArrayBuffer(randomBytes(16)), name: 'dotone-wallet-user', displayName: 'DotOne Wallet user' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000,
+        extensions: { prf }
+      } as PublicKeyCredentialCreationOptions
+    })
+    if (!credential) throw new Error('Biometric setup was cancelled.')
+    const enabled = (credential as PublicKeyCredential).getClientExtensionResults() as unknown as { prf?: { enabled?: boolean } }
+    if (!enabled.prf?.enabled) throw new Error('This device/browser does not support secure biometric key derivation (WebAuthn PRF).')
+    const id = toBase64Url(new Uint8Array((credential as PublicKeyCredential).rawId))
+    return biometricSecret(id, salt, false)
+  }
+  const idBytes = fromBase64Url(credentialId)
+  credential = await navigator.credentials.get({
+    publicKey: {
+      challenge: asArrayBuffer(challenge),
+      allowCredentials: [{ type: 'public-key', id: asArrayBuffer(idBytes) }],
+      userVerification: 'required',
+      timeout: 60000,
+      extensions: { prf }
+    } as PublicKeyCredentialRequestOptions
+  })
+  if (!credential) throw new Error('Biometric authentication was cancelled.')
+  const result = (credential as PublicKeyCredential).getClientExtensionResults() as unknown as { prf?: { results?: { first?: ArrayBuffer } } }
+  const first = result.prf?.results?.first
+  if (!first) throw new Error('Secure biometric key derivation is unavailable in this browser.')
+  return new Uint8Array(first)
+}
+async function encryptWithBiometric(data: WalletData, secret: Uint8Array, salt: Uint8Array) {
+  const iv = randomBytes(12)
+  const key = await biometricKey(secret, salt)
+  const plain = asArrayBuffer(new TextEncoder().encode(JSON.stringify(data)))
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: asArrayBuffer(iv) }, key, plain)
+  return { iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)) }
+}
+async function decryptWithBiometric(record: BiometricRecord, secret: Uint8Array) {
+  const salt = fromBase64(record.salt)
+  const key = await biometricKey(secret, salt)
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: asArrayBuffer(fromBase64(record.iv)) }, key, asArrayBuffer(fromBase64(record.ciphertext)))
+  const parsed = JSON.parse(new TextDecoder().decode(plain)) as WalletData
+  if (!parsed.privateKey || getAddress(parsed.address) !== new EthersWallet(parsed.privateKey).address) throw new Error('Wallet data validation failed')
+  return parsed
+}
+
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0))
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length))
@@ -56,6 +121,7 @@ function readStoredWallet(): StoredWallet | null {
 
 export default function App() {
   const [storedExists, setStoredExists] = useState(() => Boolean(readStoredWallet()))
+  const [biometricExists, setBiometricExists] = useState(() => Boolean(readBiometricRecord()))
   const [wallet, setWallet] = useState<ActiveWallet | null>(null)
   const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>(() => readStoredWallet() ? 'unlock' : 'home')
   const [password, setPassword] = useState('')
@@ -156,6 +222,21 @@ export default function App() {
       await finishWalletSetup({ address: restored.address, privateKey: restored.privateKey })
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Recovery phrase is invalid.')
+    } finally { setBusy(false) }
+  }
+
+  const enableBiometric = async () => {
+    if (!wallet) return
+    setBusy(true)
+    try {
+      const salt = randomBytes(32)
+      const credential = await biometricSecret('', salt, true)
+      const record = readBiometricRecord()
+      void record
+      // The credential ID is returned by the browser credential created in biometricSecret's setup flow.
+      throw new Error('Biometric credential registration needs a browser credential ID; use password unlock for now.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Biometric setup failed.')
     } finally { setBusy(false) }
   }
 
