@@ -72,6 +72,7 @@ export default function App() {
   const createNewWallet = () => {
     try {
       const wallet = EthersWallet.createRandom()
+      if (!wallet.mnemonic?.phrase) throw new Error('Recovery phrase unavailable')
       setCreatedWallet(wallet)
       setWalletAddress(wallet.address)
       setDotoBalance(null)
@@ -92,6 +93,8 @@ export default function App() {
     }
     window.setTimeout(() => setNotice(''), 2400)
   }
+
+  const recoveryPhrase = createdWallet?.mnemonic?.phrase ?? ''
 
   return (
     <main className="app-shell">
@@ -168,7 +171,7 @@ export default function App() {
           <footer>© 2026 DotOne Wallet <span>Built for your freedom.</span></footer>
         </div>
       </section>
-      {showRecovery && createdWallet && <div className="wallet-modal-backdrop"><section className="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-title"><div className="eyebrow">SECRET RECOVERY PHRASE</div><h2 id="recovery-title">Back up your new wallet</h2><p>Write these 12 words down in the correct order and keep them offline. Anyone with this phrase can control the wallet.</p><div className="recovery-words">{createdWallet.mnemonic.phrase.split(' ').map((word, index) => <div key={index}><small>{index + 1}</small><strong>{word}</strong></div>)}</div><div className="recovery-warning">Never share this phrase. DotOne Wallet will not send it to any server. This prototype keeps the wallet only in memory; refreshing or closing the page will lose access unless you have saved the phrase.</div><label className="backup-confirm"><input type="checkbox" checked={backupConfirmed} onChange={event => setBackupConfirmed(event.target.checked)} /> I have safely written down my recovery phrase.</label><div className="wallet-modal-actions"><button className="secondary-btn" onClick={() => setShowRecovery(false)}>Close</button><button className="primary-btn" disabled={!backupConfirmed} onClick={() => { setShowRecovery(false); setNotice('Wallet created in this browser session. Keep your recovery phrase safe.') }}>Continue</button></div></section></div>}
+      {showRecovery && createdWallet && recoveryPhrase && <div className="wallet-modal-backdrop"><section className="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-title"><div className="eyebrow">SECRET RECOVERY PHRASE</div><h2 id="recovery-title">Back up your new wallet</h2><p>Write these 12 words down in the correct order and keep them offline. Anyone with this phrase can control the wallet.</p><div className="recovery-words">{recoveryPhrase.split(' ').map((word, index) => <div key={index}><small>{index + 1}</small><strong>{word}</strong></div>)}</div><div className="recovery-warning">Never share this phrase. DotOne Wallet will not send it to any server. This prototype keeps the wallet only in memory; refreshing or closing the page will lose access unless you have saved the phrase.</div><label className="backup-confirm"><input type="checkbox" checked={backupConfirmed} onChange={event => setBackupConfirmed(event.target.checked)} /> I have safely written down my recovery phrase.</label><div className="wallet-modal-actions"><button className="secondary-btn" onClick={() => setShowRecovery(false)}>Close</button><button className="primary-btn" disabled={!backupConfirmed} onClick={() => { setShowRecovery(false); setNotice('Wallet created in this browser session. Keep your recovery phrase safe.') }}>Continue</button></div></section></div>}
       {notice && <div className="toast" role="status">{notice}</div>}
       <div className="prototype-note"><ShieldCheck size={15} /> Prototype preview · Never send real funds to this interface</div>
     </main>
