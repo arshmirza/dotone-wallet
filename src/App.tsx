@@ -102,9 +102,9 @@ export default function App() {
           <div className="page-heading"><div><div className="eyebrow">YOUR WEB3 HOME</div><h1>{active}</h1><p className="subheading">One place for your digital assets.</p></div><button className="network-pill"><span className="network-dot" /> Multi-chain <ChevronDown size={14} /></button></div>
 
           <section className="balance-card">
-            <div className="balance-top"><span>Live DOTO balance <span className="live-dot" /></span><button className="visibility-btn" onClick={() => setHidden(!hidden)} aria-label="Toggle balance visibility">{hidden ? <Eye size={17} /> : <EyeOff size={17} />}</button></div>
-            <div className="balance-value">{hidden ? '••••••••' : dotoBalance !== null ? Number(dotoBalance).toLocaleString(undefined, { maximumFractionDigits: 8 }) : '—'} <span>DOTO</span></div>
-            <div className="balance-change"><span>On-chain</span> <small>{dotoBalance !== null ? 'Live balance from DotOne Mainnet' : 'Enter a public address below to load your balance'}</small></div>
+            <div className="balance-top"><span>Wallet status</span><LockKeyhole size={17} /></div>
+            <div className="balance-value" style={{ fontSize: 'clamp(22px, 4vw, 30px)' }}>No wallet created</div>
+            <div className="balance-change"><span>Not connected</span> <small>Create or import a wallet to show its balance here. Public address lookup below is separate.</small></div>
             <div className="balance-actions"><button className="primary-btn" onClick={() => setNotice('Wallet creation will be enabled after security setup.')}><Plus size={17} /> Create wallet</button><button className="secondary-btn" onClick={() => setNotice('Connect flow is not enabled in this prototype.')}><ArrowDownLeft size={17} /> Receive</button><button className="secondary-btn" onClick={() => setNotice('Send flow is not enabled in this prototype.')}><ArrowUpRight size={17} /> Send</button></div>
             <div className="balance-glow" />
           </section>
