@@ -213,3 +213,21 @@
 .reference-bottom-nav{height:68px;background:#101010f5;border-top-color:#292929}
 .reference-bottom-nav button{color:#888}.reference-bottom-nav button.selected{color:#56b2f6}
 @media(max-width:540px){.reference-header{margin:12px auto 19px;gap:10px}.reference-tabs{height:62px}.reference-tabs button{height:50px;font-size:14px}.profile-orb{width:58px;height:58px;flex-basis:58px}.blue-balance-card{min-height:270px;border-radius:25px;padding:20px 17px}.blue-balance-value{margin-top:38px}.reference-actions{margin:24px 0 27px}.reference-actions button>span{width:62px;height:62px}.reference-actions button strong{font-size:12px}.reference-assets,.reference-activity{border-radius:22px;padding:15px 12px}}
+
+
+/* Neon green-teal palette requested for the wallet home */
+.blue-balance-card{
+  border-color:#54ffd0;
+  background:linear-gradient(125deg,#00b978 0%,#00e0b0 48%,#00a98b 100%);
+  box-shadow:0 13px 38px #00f0a52e,inset 0 1px 0 #ffffff80,0 0 22px #00e9ad20;
+}
+.blue-balance-card:before,.blue-balance-card:after{border-color:#d6fff333}
+.blue-balance-value{text-shadow:0 2px 16px #005f4680}
+.blue-balance-status{color:#eafff7}
+.blue-card-brand{text-shadow:0 1px 10px #004d3c88}
+.reference-tabs button.active{background:#123b30;color:#62ffc0;box-shadow:0 2px 16px #00f5a522}
+.reference-section-title h2{color:#65f5bd}
+.reference-coin{background:linear-gradient(145deg,#9affd6,#00bd85);color:#063b2b;box-shadow:0 0 18px #00e6a52b}
+.reference-bottom-nav button.selected{color:#67f5bd}
+.reference-bottom-nav button.selected svg{filter:drop-shadow(0 0 7px #00f0a566)}
+.reference-actions button:active>span{box-shadow:0 0 18px #00eaa544}
