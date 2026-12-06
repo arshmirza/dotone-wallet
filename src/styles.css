@@ -78,3 +78,26 @@
 .empty-state p{max-width:330px;margin:0 auto;color:#879d93;font-size:11px;line-height:1.7}
 .tab-page .security-panel{margin-top:22px}
 @media(max-width:540px){.wallet-content{margin:24px auto 30px}.main-balance{padding:21px}.bottom-nav{height:72px}.asset-row{padding:12px}.balance-number{margin-top:21px}}
+
+
+/* DotOne welcome screen — inspired by the Gram Wallet onboarding layout */
+.auth-shell:has(.welcome-screen){min-height:100svh;display:flex;align-items:stretch;justify-content:center;padding:0;background:#030405}
+.auth-shell:has(.welcome-screen) .auth-card{width:min(100%,520px);min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:30px 28px 24px;border:0;border-radius:0;background:#030405;box-shadow:none}
+.auth-shell:has(.welcome-screen) .auth-card>.brand-lockup,
+.auth-shell:has(.welcome-screen) .auth-card>.security-icon{display:none}
+.welcome-screen{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;margin:auto;padding:20px 0 6px}
+.welcome-emblem{width:190px;height:190px;position:relative;display:grid;place-items:center;margin:0 auto 17px;color:#75efb7}
+.welcome-emblem-glow{position:absolute;inset:23px;border-radius:50%;background:#21d58a;filter:blur(58px);opacity:.2}
+.welcome-emblem>svg{position:relative;z-index:1;filter:drop-shadow(0 0 14px #34edaa55)}
+.welcome-emblem-mark{position:absolute;z-index:2;font:700 29px 'Pixelify Sans',sans-serif;color:#d4ffeb;text-shadow:0 0 16px #36eaa0}
+.welcome-kicker{font:600 9px 'Pixelify Sans',sans-serif;letter-spacing:3px;color:#72dcb0;margin:6px 0 12px;direction:ltr}
+.welcome-title{font:700 clamp(29px,8vw,38px) 'Pixelify Sans',sans-serif;letter-spacing:-1px;color:#f5faf7;margin:0 0 18px;direction:ltr}
+.welcome-description{max-width:390px;color:#b5c2bc;font-family:inherit;font-size:16px;line-height:1.9;margin:0 auto 40px}
+.welcome-divider{width:100%;display:flex;align-items:center;gap:14px;color:#78877f;font-size:11px;margin:0 0 26px}
+.welcome-divider:before,.welcome-divider:after{content:'';height:1px;flex:1;background:#202923}
+.welcome-create{width:100%;min-height:62px;border:0;border-radius:40px;background:#79e0b7;color:#09241c;font-size:17px;font-weight:700;box-shadow:0 8px 30px #43d99b18}
+.welcome-restore{margin-top:22px;border:0;background:transparent;color:#80dfb5;font-size:15px;font-weight:700;padding:10px 14px}
+.welcome-legal{max-width:340px;color:#7e8983;font-size:10px;line-height:1.9;margin:48px auto 0}
+.welcome-legal span{color:#8eddb8}
+@media(max-height:760px){.auth-shell:has(.welcome-screen) .auth-card{padding-top:16px;padding-bottom:12px}.welcome-emblem{width:145px;height:145px;margin-bottom:8px}.welcome-emblem>svg{width:84px;height:84px}.welcome-description{margin-bottom:26px}.welcome-legal{margin-top:30px}}
+@media(max-width:540px){.auth-shell:has(.welcome-screen) .auth-card{padding:24px 22px max(22px,env(safe-area-inset-bottom))}.welcome-emblem{width:175px;height:175px}.welcome-description{font-size:15px}.welcome-create{min-height:58px}}
