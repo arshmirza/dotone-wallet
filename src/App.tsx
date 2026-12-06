@@ -441,6 +441,10 @@ export default function App() {
     if (!accepted) return
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(PIN_STORAGE_KEY)
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    localStorage.removeItem(ACTIVITY_STORAGE_KEY)
+    setTokenAssets([])
+    setActivity([])
     setPinConfigured(false)
     setStoredExists(false)
     setWallet(null)
