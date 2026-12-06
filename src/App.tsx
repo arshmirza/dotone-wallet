@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Contract, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, parseEther, Wallet as EthersWallet } from 'ethers'
+import { Contract, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
 const RPC_URL = 'https://rpc.dotone.online'
+const WS_URL = 'wss://rpc.dotone.online/ws'
 const CHAIN_ID = 505
 const DEX_CONTRACTS = [
   { id: 'v2Factory', name: 'Swap V2 Factory', address: '0xd728243a996c615a44eedcd40ae311083b9b9279' },
@@ -303,6 +304,8 @@ export default function App() {
     let provider: JsonRpcProvider | undefined
     try {
       provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
       const amount = await provider.getBalance(wallet.address)
       setBalance(formatEther(amount))
       setBalanceStatus('Live balance · DotOne Mainnet')
@@ -365,8 +368,8 @@ export default function App() {
     if (!wallet) return
     const recipient = sendTo.trim()
     if (!isAddress(recipient)) { setNotice('آدرس مقصد معتبر نیست.'); return }
-    if (!/^\\d+(\\.\\d+)?$/.test(sendAmount.trim()) || (sendAmount.trim().split('.')[1]?.length ?? 0) > 18 || parseEther(sendAmount || '0') <= 0n) { setNotice('مقدار DOTO باید عددی بزرگ‌تر از صفر باشد.'); return }
-    if (!window.confirm(`ارسال ${sendAmount} DOTO روی شبکه DotOne (Chain ID ${CHAIN_ID}) به این آدرس؟\\n\\n${recipient}\\n\\nاین عملیات پس از ثبت در شبکه قابل برگشت نیست.`)) return
+    if (!/^\d+(\.\d+)?$/.test(sendAmount.trim()) || (sendAmount.trim().split('.')[1]?.length ?? 0) > 18 || parseEther(sendAmount.trim()) <= 0n) { setNotice('مقدار DOTO باید عددی بزرگ‌تر از صفر باشد.'); return }
+    if (!window.confirm(`ارسال ${sendAmount.trim()} DOTO روی شبکه DotOne (Chain ID ${CHAIN_ID}) به این آدرس؟\n\n${recipient}\n\nاین عملیات پس از ثبت در شبکه قابل برگشت نیست.`)) return
     setActionBusy(true)
     let provider: JsonRpcProvider | undefined
     try {
@@ -375,9 +378,14 @@ export default function App() {
       if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه متصل‌شده با DotOne مطابقت ندارد.')
       const value = parseEther(sendAmount.trim())
       const available = await provider.getBalance(wallet.address)
-      if (available < value) throw new Error('موجودی DOTO برای این انتقال کافی نیست؛ کارمزد شبکه نیز لازم است.')
+      const destination = getAddress(recipient)
+      const estimatedGas = await provider.estimateGas({ from: wallet.address, to: destination, value })
+      const feeData = await provider.getFeeData()
+      const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice
+      const estimatedFee = gasPrice === null ? 0n : estimatedGas * gasPrice
+      if (available < value + estimatedFee) throw new Error('موجودی برای مبلغ انتقال و کارمزد تخمینی شبکه کافی نیست.')
       const signer = new EthersWallet(wallet.privateKey, provider)
-      const tx = await signer.sendTransaction({ to: getAddress(recipient), value })
+      const tx = await signer.sendTransaction({ to: destination, value })
       const record: WalletActivity = { hash: tx.hash, to: getAddress(recipient), value: value.toString(), timestamp: Date.now(), out: true, status: 'pending' }
       const updated = [record, ...activity.filter(item => item.hash !== tx.hash)].slice(0, 30)
       setActivity(updated); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(updated))
@@ -417,6 +425,32 @@ export default function App() {
     } catch (error) { setExplorerError(error instanceof Error ? error.message : 'جست‌وجو ناموفق بود.') }
     finally { if (provider) await provider.destroy() }
   }
+
+  useEffect(() => {
+    if (!wallet) return
+    let active = true
+    let socket: WebSocketProvider | undefined
+    const onBlock = () => {
+      if (!active) return
+      void checkBalance()
+      void loadTokenBalances()
+    }
+    try {
+      socket = new WebSocketProvider(WS_URL)
+      void socket.on('block', onBlock).catch(() => {
+        if (active) setNotice('اتصال زنده شبکه قطع شد؛ برای به‌روزرسانی دستی از دکمه تازه‌سازی استفاده کنید.')
+      })
+    } catch {
+      setNotice('اتصال زنده شبکه در دسترس نیست؛ به‌روزرسانی دستی همچنان فعال است.')
+    }
+    return () => {
+      active = false
+      if (socket) {
+        void socket.off('block', onBlock)
+        void socket.destroy()
+      }
+    }
+  }, [wallet?.address])
 
   useEffect(() => { if (wallet) void loadTokenBalances() }, [wallet?.address])
 
