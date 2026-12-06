@@ -71,7 +71,7 @@ export default function App() {
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
-  const [activeTab, setActiveTab] = useState<'wallet' | 'activity' | 'settings'>('wallet')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'activity' | 'settings'>('wallet')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
 
@@ -301,9 +301,9 @@ export default function App() {
     <main className="wallet-shell dashboard-shell">
       <header className="reference-header">
         <div className="reference-tabs" dir="ltr">
-          <button className="active" onClick={() => setActiveTab('wallet')}>Wallet</button>
-          <button onClick={() => setNotice('بخش Market به‌زودی اضافه می‌شود.')}>Market</button>
-          <button onClick={() => setNotice('بخش Agent به‌زودی اضافه می‌شود.')}>Agent</button>
+          <button className={activeTab === 'wallet' ? 'active' : ''} onClick={() => setActiveTab('wallet')}>Wallet</button>
+          <button className={activeTab === 'market' ? 'active' : ''} onClick={() => setActiveTab('market')}>Market</button>
+          <button className={activeTab === 'agent' ? 'active' : ''} onClick={() => setActiveTab('agent')}>Agent</button>
         </div>
         <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings">D</button>
       </header>
@@ -336,6 +336,25 @@ export default function App() {
             <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>هنوز فعالیتی ثبت نشده</strong><small>تراکنش‌های تأییدشده پس از اتصال سرویس تاریخچه اینجا نمایش داده می‌شوند.</small></div></div>
           </section>
         </>}
+        {activeTab === 'market' && <section className="dashboard-tab-page market-page" dir="rtl">
+          <p className="eyebrow">DOTONE ECOSYSTEM</p><h1>Market</h1>
+          <p className="muted">نمای کلی شبکه و دارایی بومی DotOne</p>
+          <section className="market-network-card">
+            <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
+            <div className="market-data-grid"><div><small>Native asset</small><strong>DOTO</strong></div><div><small>Wallet balance</small><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined,{maximumFractionDigits:6})) : '••••'}</strong></div></div>
+          </section>
+          <div className="market-unavailable"><Gem size={24}/><strong>قیمت بازار در دسترس نیست</strong><p>هنوز منبع قیمت معتبر به DotOne Wallet متصل نشده است؛ بنابراین قیمت یا درصد تغییر ساختگی نمایش داده نمی‌شود.</p></div>
+          <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
+        </section>}
+        {activeTab === 'agent' && <section className="dashboard-tab-page agent-page" dir="rtl">
+          <p className="eyebrow">DOTONE SMART ASSISTANT</p><h1>Agent</h1>
+          <div className="agent-orb"><span>.1.1</span></div>
+          <h2>دستیار هوشمند DotOne</h2>
+          <p className="muted">برای بررسی دارایی‌ها، توضیح تراکنش‌ها و راهنمایی در استفاده از کیف پول طراحی شده است.</p>
+          <div className="agent-status"><span className="status-dot"/> سرویس هوش مصنوعی هنوز متصل نشده</div>
+          <div className="agent-suggestion"><strong>چه کارهایی در نظر داریم؟</strong><p>توضیح وضعیت شبکه، راهنمایی درباره امنیت کیف پول و کمک به درک تراکنش‌ها؛ هر اقدام مالی در آینده فقط پس از بررسی و تأیید مستقیم شما انجام می‌شود.</p></div>
+          <p className="dashboard-disclaimer">Agent فعلاً فقط صفحه معرفی است و هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p>
+        </section>}
         {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تاریخچه تراکنش‌های کیف پول</p><div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>هنوز فعالیتی ثبت نشده</strong><small>سرویس تاریخچه تراکنش‌ها هنوز متصل نشده است.</small></div></div></section>}
         {activeTab === 'settings' && <section className="dashboard-tab-page" dir="rtl">
           <p className="eyebrow">WALLET PREFERENCES</p><h1>تنظیمات</h1><p className="muted">مدیریت امنیت و دسترسی کیف پول.</p>
