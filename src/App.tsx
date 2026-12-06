@@ -6,6 +6,7 @@ import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
 const RPC_URL = 'https://rpc.dotone.online'
+const EXPLORER_API = 'https://dotscan.one/api'
 const WS_URL = 'wss://rpc.dotone.online/ws'
 const CHAIN_ID = 505
 const DEX_CONTRACTS = [
@@ -22,7 +23,7 @@ const TOKEN_STORAGE_KEY = 'dotone.wallet.tokens.v1'
 const ACTIVITY_STORAGE_KEY = 'dotone.wallet.activity.v1'
 const TOKEN_ABI = ['function balanceOf(address) view returns (uint256)','function decimals() view returns (uint8)','function symbol() view returns (string)','function name() view returns (string)']
 type TokenAsset = { address: string; name: string; symbol: string; decimals: number; balance: string }
-type WalletActivity = { hash: string; to: string; value: string; timestamp: number; out: boolean; status: 'pending' | 'confirmed' | 'failed' }
+type WalletActivity = { hash: string; from: string; to: string; value: string; timestamp: number; out: boolean; status: 'pending' | 'confirmed' | 'failed'; blockNumber?: string }
 
 type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
 type StoredPinWallet = { version: 1; salt: string; iv: string; ciphertext: string }
@@ -125,6 +126,8 @@ export default function App() {
   const [tokenAddress, setTokenAddress] = useState('')
   const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
   const [activity, setActivity] = useState<WalletActivity[]>(() => { try { return JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || '[]') as WalletActivity[] } catch { return [] } })
+  const [activityLoading, setActivityLoading] = useState(false)
+  const [activityError, setActivityError] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [explorerQuery, setExplorerQuery] = useState('')
   const [explorerRows, setExplorerRows] = useState<Array<[string,string]> | null>(null)
@@ -404,6 +407,53 @@ export default function App() {
     finally { if (provider) await provider.destroy(); setActionBusy(false) }
   }
 
+  const loadTransactionHistory = async () => {
+    if (!wallet) return
+    setActivityLoading(true)
+    setActivityError('')
+    try {
+      const params = new URLSearchParams({ module: 'account', action: 'txlist', address: wallet.address, page: '1', offset: '20', sort: 'desc' })
+      const response = await fetch(`${EXPLORER_API}?${params.toString()}`, { method: 'GET', headers: { Accept: 'application/json' } })
+      if (!response.ok) throw new Error(`خطای سرویس تاریخچه (HTTP ${response.status})`)
+      const payload = await response.json() as { status?: string; message?: string; result?: unknown }
+      if (!Array.isArray(payload.result)) {
+        if (payload.status === '0' && /no transactions found/i.test(String(payload.message ?? ''))) {
+          setActivity([])
+          localStorage.setItem(ACTIVITY_STORAGE_KEY, '[]')
+          return
+        }
+        throw new Error(String(payload.result || payload.message || 'پاسخ API تاریخچه معتبر نیست.'))
+      }
+      const rows = payload.result as Array<Record<string, unknown>>
+      const normalized: WalletActivity[] = rows.map(row => {
+        const from = String(row.from ?? '')
+        const to = String(row.to ?? '')
+        const hash = String(row.hash ?? '')
+        const value = String(row.value ?? '0')
+        const timestamp = Number(row.timeStamp ?? row.timestamp ?? 0) * 1000
+        const isError = String(row.isError ?? '0') === '1' || String(row.txreceipt_status ?? '1') === '0'
+        return {
+          hash, from, to, value, timestamp: Number.isFinite(timestamp) ? timestamp : 0,
+          out: from.toLowerCase() === wallet.address.toLowerCase(),
+          status: isError ? 'failed' : 'confirmed',
+          blockNumber: String(row.blockNumber ?? '')
+        }
+      }).filter(item => /^0x[0-9a-fA-F]{64}$/.test(item.hash))
+      const localPending = activity.filter(item => item.status === 'pending' && !normalized.some(row => row.hash.toLowerCase() === item.hash.toLowerCase()))
+      const merged = [...localPending, ...normalized].sort((a,b) => b.timestamp - a.timestamp).slice(0, 20)
+      setActivity(merged)
+      localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(merged))
+    } catch (error) {
+      setActivityError(error instanceof Error ? error.message : 'دریافت تاریخچه تراکنش‌ها ناموفق بود.')
+    } finally {
+      setActivityLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (wallet) void loadTransactionHistory()
+  }, [wallet?.address])
+
   const lookupOnChain = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const query = explorerQuery.trim()
@@ -663,7 +713,7 @@ export default function App() {
           <div className="receive-warning"><ShieldCheck size={18}/><p>فقط دارایی سازگار با شبکه DotOne را به این آدرس ارسال کنید. ارسال توکن از شبکه‌های دیگر ممکن است باعث از دست رفتن دارایی شود.</p></div>
           <button className="text-button receive-back" onClick={() => setActiveTab('wallet')}>بازگشت به کیف پول</button>
         </section>}
-        {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تراکنش‌های ارسال‌شده از همین نسخه در این دستگاه ذخیره می‌شوند؛ تاریخچه کامل ورودی شبکه هنوز API اکسپلورر ندارد.</p>{activity.length ? activity.map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{item.to}</small><small>{new Date(item.timestamp).toLocaleString()}</small></span><strong className="activity-amount">-{formatEther(BigInt(item.value))} DOTO</strong></a>) : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>هنوز فعالیتی ثبت نشده</strong><small>پس از ارسال تراکنش، وضعیت آن اینجا نمایش داده می‌شود.</small></div></div>}</section>}
+        {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تاریخچه تراکنش‌های ورودی و خروجی DOTO از DotScan دریافت می‌شود؛ ۲۰ مورد آخر.</p><button className="secondary-action" onClick={() => void loadTransactionHistory()} disabled={activityLoading}><RefreshCw size={16}/> {activityLoading ? 'در حال دریافت…' : 'به‌روزرسانی تاریخچه'}</button>{activityError && <div className="notice">{activityError}</div>}{activity.length ? activity.map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{item.out ? `به: ${item.to || '—'}` : `از: ${item.from || '—'}`}</small><small>{item.timestamp ? new Date(item.timestamp).toLocaleString() : 'زمان نامشخص'}{item.blockNumber ? ` · بلوک ${item.blockNumber}` : ''}</small></span><strong className="activity-amount">{item.out ? '-' : '+'}{formatEther(BigInt(item.value || '0'))} DOTO</strong></a>) : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>{activityLoading ? 'در حال بارگذاری تاریخچه…' : 'تراکنشی پیدا نشد'}</strong><small>{activityError ? 'اتصال API اکسپلورر را بررسی کنید.' : 'در این آدرس هنوز تراکنش ثبت‌شده‌ای نمایش داده نشده است.'}</small></div></div>}<p className="dashboard-disclaimer">این فهرست تراکنش‌های عادی شبکه (txlist) را نشان می‌دهد؛ انتقال‌های داخلی قراردادها و انتقال توکن‌های ERC-20 در این مرحله جداگانه دریافت نمی‌شوند.</p></section>}
         {activeTab === 'send' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">SEND ASSETS</p><h1>ارسال DOTO</h1><p className="muted">تراکنش مستقیماً با کلید کیف پول شما امضا می‌شود. قبل از تأیید، شبکه و آدرس مقصد را بررسی کنید.</p><form className="chain-form" onSubmit={sendDoto}><label className="field-label">آدرس مقصد</label><input className="field" value={sendTo} onChange={e => setSendTo(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><label className="field-label">مقدار DOTO</label><input className="field" inputMode="decimal" value={sendAmount} onChange={e => setSendAmount(e.target.value)} placeholder="0.0" required/><p className="chain-hint">موجودی فعلی: {balance ?? '—'} DOTO · کارمزد شبکه جداگانه محاسبه می‌شود.</p><button className="primary-btn full" disabled={actionBusy || !sendTo || !sendAmount}>{actionBusy ? 'در حال ارسال…' : 'بررسی و ارسال تراکنش'} <ArrowUpRight size={17}/></button></form><button className="text-button" onClick={() => setActiveTab('wallet')}>بازگشت</button></section>}
         {activeTab === 'tokens' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TOKEN ASSETS</p><h1>توکن‌ها</h1><p className="muted">توکن‌های ERC-20 را با آدرس قرارداد اضافه کن. نام، نماد، اعشار و موجودی از قرارداد خوانده می‌شود؛ قیمت دلاری نمایش داده نمی‌شود مگر منبع معتبر متصل باشد.</p>{tokenAssets.map(token => <div className="token-asset-row" key={token.address}><span className="reference-coin">{token.symbol.slice(0,1)}</span><span className="reference-asset-name"><strong>{token.name}</strong><small>{token.symbol} · {token.address.slice(0,10)}…{token.address.slice(-6)}</small></span><strong>{Number(token.balance).toLocaleString(undefined,{maximumFractionDigits:6})} {token.symbol}</strong></div>)}{!tokenAssets.length && <div className="reference-empty"><span><Gem size={22}/></span><div><strong>توکنی اضافه نشده</strong><small>آدرس قرارداد توکن روی شبکه DotOne را وارد کنید.</small></div></div>}<form className="chain-form" onSubmit={addToken}><label className="field-label">آدرس قرارداد توکن</label><input className="field" value={tokenAddress} onChange={e => setTokenAddress(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><button className="primary-btn full" disabled={actionBusy || !tokenAddress}>{actionBusy ? 'در حال بررسی قرارداد…' : 'افزودن توکن' } <Plus size={17}/></button></form><button className="secondary-action" onClick={() => void loadTokenBalances()}><RefreshCw size={16}/> به‌روزرسانی موجودی توکن‌ها</button></section>}
         {activeTab === 'explorer' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">DOTONE EXPLORER</p><h1>جست‌وجوی شبکه</h1><p className="muted">آدرس کیف پول یا هش تراکنش را مستقیماً از RPC شبکه DotOne بررسی کن.</p><form className="chain-form" onSubmit={lookupOnChain}><label className="field-label">آدرس یا هش تراکنش</label><input className="field" value={explorerQuery} onChange={e => setExplorerQuery(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><button className="primary-btn full" disabled={!explorerQuery}>جست‌وجو <Activity size={17}/></button></form>{explorerError && <div className="notice">{explorerError}</div>}{explorerRows && <div className="explorer-result">{explorerRows.map(([label,value]) => <div className="explorer-result-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>}</section>}
@@ -697,7 +747,7 @@ export default function App() {
             <p className="pin-security-note">رمز اصلی و عبارت بازیابی را نگه دارید. رمز چهاررقمی برای ورود سریع همین دستگاه است.</p>
           </section>
           <button className="dashboard-lock" onClick={lockWallet}><LockKeyhole size={17}/> قفل کردن کیف پول</button><button className="dashboard-remove" onClick={resetLocalWallet}><LogOut size={16}/> حذف کیف پول از این دستگاه</button>
-          <p className="dashboard-disclaimer">ارسال DOTO و خواندن موجودی توکن‌های ERC-20 از طریق RPC فعال است. تاریخچه کامل تراکنش‌ها و قیمت دلاری هنوز به API معتبر نیاز دارد. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی منتقل نکنید.</p>
+          <p className="dashboard-disclaimer">ارسال DOTO و خواندن موجودی توکن‌های ERC-20 از طریق RPC فعال است. تاریخچه تراکنش‌های عادی از API اکسپلورر دریافت می‌شود؛ انتقال‌های داخلی و ERC-20 جداگانه هستند. قیمت دلاری هنوز به API معتبر نیاز دارد. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی منتقل نکنید.</p>
         </section>}
       </section>
       <nav className="dashboard-nav reference-bottom-nav" aria-label="Main navigation">
