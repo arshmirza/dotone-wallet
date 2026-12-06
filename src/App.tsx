@@ -80,8 +80,7 @@ export default function App() {
     const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
     provider.getNetwork().then(async network => {
       if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong chain')
-      const block = await provider.getBlockNumber()
-      if (alive) { setLatestBlock(block); setNetworkStatus('connected') }
+      if (alive) setNetworkStatus('connected')
     }).catch(() => { if (alive) setNetworkStatus('error') })
     return () => { alive = false; void provider.destroy() }
   }, [])
