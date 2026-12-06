@@ -258,3 +258,17 @@
 .agent-suggestion{text-align:right}
 .agent-suggestion strong{display:block;margin-bottom:8px;color:#70f5c2;font-size:13px}
 .agent-page .dashboard-disclaimer{text-align:right}
+
+
+/* Receive screen */
+.receive-address-card{margin-top:18px;padding:18px;border:1px solid #00c99555;border-radius:20px;background:linear-gradient(145deg,#132b25,#101719);box-shadow:0 12px 32px #00d9a514}
+.receive-network{display:flex;align-items:center;gap:12px}
+.receive-network>div{display:flex;flex-direction:column;gap:5px}
+.receive-network strong{color:#edfff7;font-size:14px}
+.receive-network small{color:#8da69c;font-size:11px}
+.receive-address{margin:20px 0 8px;padding:14px;border:1px dashed #3d7463;border-radius:12px;background:#07130f;color:#83ffd0;font:500 12px/1.8 monospace;overflow-wrap:anywhere;text-align:center;user-select:text}
+.receive-warning{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:14px;border:1px solid #66532b66;border-radius:14px;background:#282315;color:#e8d69b}
+.receive-warning svg{flex:0 0 auto;margin-top:2px}
+.receive-warning p{margin:0;font-size:11px;line-height:1.9}
+.receive-back{margin-top:18px;color:#75efc3}
+@media(max-width:390px){.reference-bottom-nav button span{font-size:10px}.receive-address{font-size:11px}}
