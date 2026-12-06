@@ -3,11 +3,13 @@ import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from
 import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
+const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
 const RPC_URL = 'https://rpc.dotone.online'
 const CHAIN_ID = 505
 const AUTO_LOCK_MS = 5 * 60 * 1000
 
 type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
+type StoredPinWallet = { version: 1; salt: string; iv: string; ciphertext: string }
 type WalletData = { address: string; privateKey: string }
 type ActiveWallet = { address: string; privateKey: string }
 
@@ -45,6 +47,26 @@ async function decryptWallet(record: StoredWallet, password: string): Promise<Wa
   return parsed
 }
 
+async function derivePinKey(pin: string, salt: Uint8Array) {
+  const material = await crypto.subtle.importKey('raw', asArrayBuffer(new TextEncoder().encode(pin)), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: asArrayBuffer(salt), iterations: 1000000, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+async function encryptPinWallet(data: WalletData, pin: string): Promise<StoredPinWallet> {
+  const salt = randomBytes(16); const iv = randomBytes(12); const key = await derivePinKey(pin, salt)
+  const plaintext = new TextEncoder().encode(JSON.stringify(data))
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: asArrayBuffer(iv) }, key, asArrayBuffer(plaintext))
+  return { version: 1, salt: toBase64(salt), iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)) }
+}
+async function decryptPinWallet(record: StoredPinWallet, pin: string): Promise<WalletData> {
+  if (record.version !== 1) throw new Error('Unsupported PIN wallet format')
+  const key = await derivePinKey(pin, fromBase64(record.salt))
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: asArrayBuffer(fromBase64(record.iv)) }, key, asArrayBuffer(fromBase64(record.ciphertext)))
+  const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as WalletData
+  if (!parsed.privateKey || getAddress(parsed.address) !== new EthersWallet(parsed.privateKey).address) throw new Error('Wallet data validation failed')
+  return parsed
+}
+function readStoredPinWallet(): StoredPinWallet | null { try { const raw = localStorage.getItem(PIN_STORAGE_KEY); return raw ? JSON.parse(raw) as StoredPinWallet : null } catch { return null } }
+
 function readStoredWallet(): StoredWallet | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -60,6 +82,10 @@ export default function App() {
   const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>(() => readStoredWallet() ? 'unlock' : 'home')
   const [password, setPassword] = useState('')
   const [lockDigits, setLockDigits] = useState('')
+  const [pinConfigured, setPinConfigured] = useState(() => Boolean(readStoredPinWallet()))
+  const [currentPin, setCurrentPin] = useState('')
+  const [newPin, setNewPin] = useState('')
+  const [confirmNewPin, setConfirmNewPin] = useState('')
   const [showUnlockPassword, setShowUnlockPassword] = useState(false)
   const [confirmPassword, setConfirmPassword] = useState('')
   const [currentWalletPassword, setCurrentWalletPassword] = useState('')
@@ -184,6 +210,28 @@ export default function App() {
     } finally { setBusy(false) }
   }
 
+  const unlockWithPin = async (pin: string) => {
+    if (busy || pin.length !== 4) return
+    const record = readStoredPinWallet()
+    if (!record) { setShowUnlockPassword(true); setNotice('ابتدا با رمز اصلی وارد شوید و در تنظیمات رمز چهاررقمی بسازید.'); return }
+    setBusy(true)
+    try { const data = await decryptPinWallet(record, pin); setWallet(data); setLastActivity(Date.now()); setScreen('home'); setLockDigits(''); setShowUnlockPassword(false); setNotice('کیف پول باز شد.') }
+    catch { setLockDigits(''); setNotice('رمز چهاررقمی اشتباه است.') }
+    finally { setBusy(false) }
+  }
+  const updatePin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!wallet) return
+    if (!/^\d{4}$/.test(newPin) || newPin !== confirmNewPin) { setNotice('رمز جدید باید دقیقاً چهار رقم باشد و تکرار آن یکسان باشد.'); return }
+    setBusy(true)
+    try {
+      const stored = readStoredPinWallet()
+      if (stored) { const verified = await decryptPinWallet(stored, currentPin); if (verified.address.toLowerCase() !== wallet.address.toLowerCase()) throw new Error('Wallet mismatch') }
+      const updated = await encryptPinWallet({ address: wallet.address, privateKey: wallet.privateKey }, newPin)
+      localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(updated)); setPinConfigured(true); setCurrentPin(''); setNewPin(''); setConfirmNewPin(''); setNotice('رمز چهاررقمی با موفقیت ذخیره شد.')
+    } catch { setNotice('رمز چهاررقمی فعلی اشتباه است.') } finally { setBusy(false) }
+  }
+  const removePin = () => { if (!window.confirm('با حذف رمز چهاررقمی، ورود بعدی با رمز اصلی کیف پول انجام می‌شود. ادامه می‌دهید؟')) return; localStorage.removeItem(PIN_STORAGE_KEY); setPinConfigured(false); setCurrentPin(''); setNewPin(''); setConfirmNewPin(''); setNotice('رمز چهاررقمی حذف شد.') }
+
   const changeWalletPassword = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!wallet) return
@@ -246,6 +294,8 @@ export default function App() {
     const accepted = window.confirm('This removes the encrypted wallet from this browser. Continue only if you have your recovery phrase safely backed up.')
     if (!accepted) return
     localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(PIN_STORAGE_KEY)
+    setPinConfigured(false)
     setStoredExists(false)
     setWallet(null)
     setPassword('')
@@ -293,16 +343,16 @@ export default function App() {
                   <div className="pin-key pin-key-symbol" key={key} aria-label="Fingerprint icon"><Fingerprint size={43}/></div> :
                   key === 'delete' ?
                   <button type="button" className="pin-key pin-key-symbol" key={key} aria-label="Delete digit" onClick={() => setLockDigits(value => value.slice(0,-1))}><Delete size={27}/></button> :
-                  <button type="button" className="pin-key" key={key} onClick={() => setLockDigits(value => value.length < 4 ? value + key : value)}><strong>{key}</strong>{key === '2' ? <small>ABC</small> : key === '3' ? <small>DEF</small> : key === '4' ? <small>GHI</small> : key === '5' ? <small>JKL</small> : key === '6' ? <small>MNO</small> : key === '7' ? <small>PQRS</small> : key === '8' ? <small>TUV</small> : key === '9' ? <small>WXYZ</small> : <small>&nbsp;</small>}</button>
+                  <button type="button" className="pin-key" key={key} disabled={busy} onClick={() => setLockDigits(value => { const next = value.length < 4 ? value + key : value; if (next.length === 4) window.setTimeout(() => { void unlockWithPin(next) }, 0); return next })}><strong>{key}</strong>{key === '2' ? <small>ABC</small> : key === '3' ? <small>DEF</small> : key === '4' ? <small>GHI</small> : key === '5' ? <small>JKL</small> : key === '6' ? <small>MNO</small> : key === '7' ? <small>PQRS</small> : key === '8' ? <small>TUV</small> : key === '9' ? <small>WXYZ</small> : <small>&nbsp;</small>}</button>
                 )}
               </div>
               <button className="pin-password-toggle" type="button" onClick={() => setShowUnlockPassword(value => !value)}>{showUnlockPassword ? 'Hide wallet password' : 'Use wallet password instead'}</button>
-              {showUnlockPassword && <form className="pin-password-form" onSubmit={event => { event.preventDefault(); void unlockWallet() }}>
+              {(!pinConfigured || showUnlockPassword) && <form className="pin-password-form" onSubmit={event => { event.preventDefault(); void unlockWallet() }}>
                 <label className="field-label">Wallet password</label>
                 <input className="field" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your wallet password" autoFocus/>
                 <button className="primary-btn full" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock wallet'} <LockKeyhole size={17}/></button>
               </form>}
-              <p className="pin-security-note">Passcode and biometric unlock are not configured yet. Use your wallet password for secure access.</p>
+              <p className="pin-security-note">رمز چهاررقمی برای ورود سریع است. اگر هنوز تنظیم نکرده‌اید، با رمز اصلی وارد شوید و آن را در تنظیمات بسازید.</p>
             </section>
             <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword(''); setLockDigits('') }}>Restore using recovery phrase</button>          </> : screen === 'create' ? <>
             <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
@@ -432,6 +482,17 @@ export default function App() {
               <input className="field" type="password" autoComplete="new-password" value={confirmNewWalletPassword} onChange={event => setConfirmNewWalletPassword(event.target.value)} placeholder="تکرار رمز جدید" required/>
               <button className="primary-btn full" disabled={busy || !currentWalletPassword || !newWalletPassword || !confirmNewWalletPassword}>{busy ? 'در حال تغییر رمز…' : 'ذخیره رمز جدید'} <ShieldCheck size={17}/></button>
             </form>
+          </section>
+          <section className="settings-card password-change-card">
+            <div className="settings-heading"><KeyRound size={19}/><div><strong>{pinConfigured ? "تغییر رمز چهاررقمی" : "تنظیم رمز چهاررقمی"}</strong><small>رمز ۴ رقمی برای ورود سریع به همین دستگاه</small></div><span>{pinConfigured ? "فعال" : "تنظیم‌نشده"}</span></div>
+            <form className="password-change-form" onSubmit={updatePin}>
+              {pinConfigured && <><label className="field-label">رمز چهاررقمی فعلی</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={currentPin} onChange={event => setCurrentPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="••••" required/></>}
+              <label className="field-label">رمز چهاررقمی جدید</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={newPin} onChange={event => setNewPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="۴ رقم" required/>
+              <label className="field-label">تکرار رمز چهاررقمی</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={confirmNewPin} onChange={event => setConfirmNewPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="۴ رقم" required/>
+              <button className="primary-btn full" disabled={busy || (pinConfigured ? currentPin.length !== 4 : false) || newPin.length !== 4 || confirmNewPin.length !== 4}>{busy ? "در حال ذخیره…" : pinConfigured ? "تغییر رمز چهاررقمی" : "فعال‌سازی رمز چهاررقمی"} <ShieldCheck size={17}/></button>
+            </form>
+            {pinConfigured && <button className="text-button" type="button" onClick={removePin}>حذف رمز چهاررقمی</button>}
+            <p className="pin-security-note">رمز اصلی و عبارت بازیابی را نگه دارید. رمز چهاررقمی برای ورود سریع همین دستگاه است.</p>
           </section>
           <button className="dashboard-lock" onClick={lockWallet}><LockKeyhole size={17}/> قفل کردن کیف پول</button><button className="dashboard-remove" onClick={resetLocalWallet}><LogOut size={16}/> حذف کیف پول از این دستگاه</button>
           <p className="dashboard-disclaimer">ارسال دارایی و توکن‌های دیگر هنوز فعال نیستند. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی به این کیف پول منتقل نکنید.</p>
