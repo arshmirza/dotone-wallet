@@ -122,7 +122,7 @@ export default function App() {
   const [sendTo, setSendTo] = useState('')
   const [sendAmount, setSendAmount] = useState('')
   const [tokenAddress, setTokenAddress] = useState('')
-  const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>(() => { try { return JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) || '[]') as TokenAsset[] } catch { return [] } })
+  const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
   const [activity, setActivity] = useState<WalletActivity[]>(() => { try { return JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || '[]') as WalletActivity[] } catch { return [] } })
   const [actionBusy, setActionBusy] = useState(false)
   const [explorerQuery, setExplorerQuery] = useState('')
@@ -365,7 +365,7 @@ export default function App() {
     if (!wallet) return
     const recipient = sendTo.trim()
     if (!isAddress(recipient)) { setNotice('آدرس مقصد معتبر نیست.'); return }
-    if (!/^\\d+(\\.\\d+)?$/.test(sendAmount.trim()) || parseEther(sendAmount || '0') <= 0n) { setNotice('مقدار DOTO باید عددی بزرگ‌تر از صفر باشد.'); return }
+    if (!/^\\d+(\\.\\d+)?$/.test(sendAmount.trim()) || (sendAmount.trim().split('.')[1]?.length ?? 0) > 18 || parseEther(sendAmount || '0') <= 0n) { setNotice('مقدار DOTO باید عددی بزرگ‌تر از صفر باشد.'); return }
     if (!window.confirm(`ارسال ${sendAmount} DOTO روی شبکه DotOne (Chain ID ${CHAIN_ID}) به این آدرس؟\\n\\n${recipient}\\n\\nاین عملیات پس از ثبت در شبکه قابل برگشت نیست.`)) return
     setActionBusy(true)
     let provider: JsonRpcProvider | undefined
@@ -383,10 +383,15 @@ export default function App() {
       setActivity(updated); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(updated))
       setSendTo(''); setSendAmount(''); setNotice(`تراکنش ارسال شد و در انتظار تأیید شبکه است: ${tx.hash}`)
       setActiveTab('activity')
-      void tx.wait().then(receipt => {
-        setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: receipt?.status === 1 ? 'confirmed' as const : 'failed' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next })
-        void checkBalance()
-      }).catch(() => setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: 'failed' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next }))
+      void (async () => {
+        const confirmationProvider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+        try {
+          const receipt = await confirmationProvider.waitForTransaction(tx.hash, 1, 120000)
+          setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: receipt?.status === 1 ? 'confirmed' as const : 'failed' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next })
+          void checkBalance()
+        } catch { setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: 'pending' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next }) }
+        finally { await confirmationProvider.destroy() }
+      })()
     } catch (error) { setNotice(error instanceof Error ? error.message : 'ارسال تراکنش ناموفق بود.') }
     finally { if (provider) await provider.destroy(); setActionBusy(false) }
   }
