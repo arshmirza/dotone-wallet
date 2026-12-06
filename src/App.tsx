@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Gem } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, ChevronRight, Clock3 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const RPC_URL = 'https://rpc.dotone.online'
@@ -71,6 +71,8 @@ export default function App() {
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [latestBlock, setLatestBlock] = useState<number | null>(null)
   const [showAddress, setShowAddress] = useState(false)
+  const [showBalance, setShowBalance] = useState(true)
+  const [activeTab, setActiveTab] = useState<'wallet' | 'activity' | 'settings'>('wallet')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
 
@@ -298,37 +300,51 @@ export default function App() {
   }
 
   return (
-    <main className="wallet-shell">
-      <header className="wallet-header">
+    <main className="wallet-shell dashboard-shell">
+      <header className="wallet-header dashboard-header">
         <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
-        <div className="header-actions"><span className={'network-chip ' + networkStatus}><i/>DotOne {networkStatus === 'connected' ? 'Connected' : networkStatus === 'error' ? 'Offline' : 'Checking'}</span><button className="icon-button" onClick={lockWallet} aria-label="Lock wallet"><LockKeyhole size={18}/></button></div>
+        <div className="header-actions"><span className={'network-chip ' + networkStatus}><i/>{networkStatus === 'connected' ? 'Mainnet' : networkStatus === 'error' ? 'Offline' : 'Connecting'}</span><button className="icon-button" onClick={lockWallet} aria-label="Lock wallet"><LockKeyhole size={18}/></button></div>
       </header>
-      <section className="wallet-content">
-        <div className="welcome-row"><div><p className="eyebrow">YOUR SELF-CUSTODY WALLET</p><h1>My wallet</h1><p className="muted">Your assets, under your control.</p></div><button className="icon-button" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={18}/></button></div>
-        <section className="main-balance">
-          <div className="balance-label"><span>DOTONE MAINNET BALANCE</span><LockKeyhole size={16}/></div>
-          <div className="balance-number">{balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 8 })}<span> DOTO</span></div>
-          <p className="balance-caption">{balanceStatus}</p>
-          <div className="action-row">
-            <button className="action-button" onClick={copyAddress}><ArrowDownLeft size={18}/> Receive</button>
-            <button className="action-button disabled-action" disabled title="Sending is not enabled until transaction signing and review are completed"><ArrowUpRight size={18}/> Send <small>Coming soon</small></button>
-          </div>
-        </section>
-        <section className="panel">
-          <div className="panel-heading"><div><h2>Wallet address</h2><p>Your public DotOne address</p></div><button className="icon-button" onClick={() => setShowAddress(value => !value)} aria-label="Toggle address visibility">{showAddress ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>
-          <div className="address-value">{showAddress ? wallet.address : wallet.address.slice(0, 8) + '••••••••••••••••' + wallet.address.slice(-6)}</div>
-          <button className="copy-address" onClick={copyAddress}><Copy size={15}/> Copy public address</button>
-        </section>
-        <section className="panel security-panel">
-          <div className="panel-heading"><div><h2><ShieldCheck size={18}/> Security</h2><p>Your wallet is encrypted on this device.</p></div><span className="secure-tag">Protected</span></div>
-          <div className="security-row"><span>Encrypted local storage</span><strong>Enabled</strong></div>
-          <div className="security-row"><span>Automatic lock</span><strong>5 minutes</strong></div>
-          <div className="security-row"><span>Network</span><strong>Chain ID {CHAIN_ID} · Block {latestBlock ?? '—'}</strong></div>
-          <button className="danger-button" onClick={lockWallet}><LockKeyhole size={16}/> Lock wallet now</button>
-        </section>
-        <button className="text-button remove-button" onClick={resetLocalWallet}><LogOut size={15}/> Remove encrypted wallet from this device</button>
-        <p className="disclaimer">Only the native DOTO balance is connected at this stage. Other tokens and sending are not yet enabled. Never deposit funds until the wallet has been independently security-reviewed.</p>
+      <section className="wallet-content dashboard-content">
+        {activeTab === 'wallet' && <>
+          <div className="dashboard-greeting"><div><p className="eyebrow">YOUR WEB3 WALLET</p><h1>دارایی‌های من</h1><p className="muted">همه دارایی‌هایت، یک‌جا و تحت کنترل خودت.</p></div><button className="icon-button refresh-button" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={18}/></button></div>
+          <section className="portfolio-card" dir="rtl">
+            <div className="portfolio-top"><span>موجودی شبکه DotOne</span><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={17}/> : <EyeOff size={17}/>}</button></div>
+            <div className="portfolio-amount">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 8 })) : '••••••••'} <small>DOTO</small></div>
+            <div className="portfolio-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
+            <div className="portfolio-actions"><button onClick={copyAddress}><ArrowDownLeft size={19}/> دریافت</button><button disabled title="ارسال تا تکمیل و بررسی امضای تراکنش فعال نیست"><ArrowUpRight size={19}/> ارسال</button></div>
+            <div className="portfolio-watermark">.1.1</div>
+          </section>
+          <section className="quick-info">
+            <div className="quick-info-item"><span className="quick-info-icon"><ShieldCheck size={17}/></span><div><strong>کیف پول غیرامانی</strong><small>کلیدها روی دستگاه شما</small></div></div>
+            <div className="quick-info-item"><span className="quick-info-icon"><Activity size={17}/></span><div><strong>{latestBlock === null ? 'در انتظار اتصال' : 'شبکه متصل است'}</strong><small>{latestBlock === null ? 'وضعیت شبکه در حال بررسی' : 'بلاک ' + latestBlock}</small></div></div>
+          </section>
+          <section className="dashboard-section">
+            <div className="dashboard-section-heading"><div><h2>دارایی‌ها</h2><p>دارایی‌های شناسایی‌شده در شبکه</p></div><span className="count-pill">01</span></div>
+            <button className="dashboard-asset" onClick={checkBalance}><span className="asset-logo">D</span><span className="dashboard-asset-name"><strong>DotOne</strong><small>توکن بومی · DOTO</small></span><span className="dashboard-asset-value"><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined, { maximumFractionDigits: 6 })) : '••••'}</strong><small>DOTO</small></span><ChevronRight size={17}/></button>
+            <p className="asset-footnote"><ShieldCheck size={14}/> فقط موجودی واقعی دریافت‌شده از RPC نمایش داده می‌شود.</p>
+          </section>
+          <section className="dashboard-section recent-section">
+            <div className="dashboard-section-heading"><div><h2>تراکنش‌های اخیر</h2><p>فعالیت‌های کیف پول شما</p></div><button className="see-all" onClick={() => setActiveTab('activity')}>مشاهده همه</button></div>
+            <div className="dashboard-empty"><span><Clock3 size={21}/></span><div><strong>هنوز تراکنشی ندارید</strong><small>پس از اتصال تاریخچه تراکنش‌ها، فعالیت‌ها اینجا نمایش داده می‌شوند.</small></div></div>
+          </section>
+        </>}
+        {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>تاریخچه تراکنش‌ها</h1><p className="muted">فعالیت‌های ثبت‌شده روی شبکه DotOne.</p><div className="dashboard-empty large-empty"><span><Clock3 size={24}/></span><div><strong>تراکنشی برای نمایش وجود ندارد</strong><small>نمایش تاریخچه پس از اتصال سرویس ایندکس تراکنش‌ها فعال می‌شود. هیچ تراکنش نمونه‌ای نمایش داده نمی‌شود.</small></div></div></section>}
+        {activeTab === 'settings' && <section className="dashboard-tab-page" dir="rtl">
+          <p className="eyebrow">WALLET PREFERENCES</p><h1>تنظیمات</h1><p className="muted">مدیریت امنیت و دسترسی کیف پول.</p>
+          <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>امنیت کیف پول</strong><small>اطلاعات کلید به‌صورت رمزنگاری‌شده ذخیره شده است.</small></div><span>فعال</span></div>
+            <div className="settings-line"><span>رمزنگاری حافظه محلی</span><strong>فعال</strong></div><div className="settings-line"><span>قفل خودکار</span><strong>۵ دقیقه</strong></div><div className="settings-line"><span>شبکه</span><strong>DotOne · {CHAIN_ID}</strong></div>
+            <div className="settings-address"><strong>آدرس عمومی کیف پول</strong><p>{showAddress ? wallet.address : wallet.address.slice(0, 10) + '••••••••••••' + wallet.address.slice(-6)}</p><button onClick={() => setShowAddress(value => !value)}>{showAddress ? <EyeOff size={15}/> : <Eye size={15}/>} {showAddress ? 'مخفی کردن' : 'نمایش آدرس'}</button><button onClick={copyAddress}><Copy size={15}/> کپی آدرس</button></div>
+          </section>
+          <button className="dashboard-lock" onClick={lockWallet}><LockKeyhole size={17}/> قفل کردن کیف پول</button><button className="dashboard-remove" onClick={resetLocalWallet}><LogOut size={16}/> حذف کیف پول از این دستگاه</button>
+          <p className="dashboard-disclaimer">ارسال دارایی و توکن‌های دیگر هنوز فعال نیستند. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی به این کیف پول منتقل نکنید.</p>
+        </section>}
       </section>
+      <nav className="dashboard-nav" aria-label="Main navigation">
+        <button className={activeTab === 'wallet' ? 'selected' : ''} onClick={() => setActiveTab('wallet')}><Wallet size={20}/><span>کیف پول</span></button>
+        <button className={activeTab === 'activity' ? 'selected' : ''} onClick={() => setActiveTab('activity')}><Activity size={20}/><span>تراکنش‌ها</span></button>
+        <button className={activeTab === 'settings' ? 'selected' : ''} onClick={() => setActiveTab('settings')}><Settings size={20}/><span>تنظیمات</span></button>
+      </nav>
       {notice && <div className="toast" role="status">{notice}</div>}
     </main>
   )
