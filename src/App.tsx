@@ -62,6 +62,9 @@ export default function App() {
   const [lockDigits, setLockDigits] = useState('')
   const [showUnlockPassword, setShowUnlockPassword] = useState(false)
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [currentWalletPassword, setCurrentWalletPassword] = useState('')
+  const [newWalletPassword, setNewWalletPassword] = useState('')
+  const [confirmNewWalletPassword, setConfirmNewWalletPassword] = useState('')
   const [phraseInput, setPhraseInput] = useState('')
   const [recoveryPhrase, setRecoveryPhrase] = useState('')
   const [showPhrase, setShowPhrase] = useState(false)
@@ -178,6 +181,29 @@ export default function App() {
       setNotice('Wallet unlocked.')
     } catch {
       setNotice('Incorrect password or damaged wallet data.')
+    } finally { setBusy(false) }
+  }
+
+  const changeWalletPassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!wallet) return
+    if (newWalletPassword.length < 12) { setNotice('رمز جدید باید حداقل ۱۲ کاراکتر باشد.'); return }
+    if (newWalletPassword !== confirmNewWalletPassword) { setNotice('تکرار رمز جدید مطابقت ندارد.'); return }
+    if (currentWalletPassword === newWalletPassword) { setNotice('رمز جدید باید با رمز فعلی متفاوت باشد.'); return }
+    setBusy(true)
+    try {
+      const record = readStoredWallet()
+      if (!record) throw new Error('Stored wallet not found')
+      const verified = await decryptWallet(record, currentWalletPassword)
+      if (verified.address.toLowerCase() !== wallet.address.toLowerCase()) throw new Error('Wallet mismatch')
+      const updatedRecord = await encryptWallet(verified, newWalletPassword)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRecord))
+      setCurrentWalletPassword('')
+      setNewWalletPassword('')
+      setConfirmNewWalletPassword('')
+      setNotice('رمز کیف پول با موفقیت تغییر کرد. از این پس با رمز جدید وارد شوید.')
+    } catch {
+      setNotice('رمز فعلی اشتباه است یا ذخیره کیف پول معتبر نیست؛ تغییری اعمال نشد.')
     } finally { setBusy(false) }
   }
 
@@ -349,7 +375,7 @@ export default function App() {
             <button className="reference-asset-row" onClick={checkBalance}>
               <span className="reference-coin">D</span>
               <span className="reference-asset-name"><strong>DotOne</strong><small>شبکه اصلی · DOTO</small></span>
-              <span className="reference-asset-balance"><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined,{maximumFractionDigits:8})) : '••••'}</strong><small>DOTO</small></span>
+              <span className="reference-asset-balance"><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined,{maximumFractionDigits:8})) : '••••'}</strong><small>DOTO</small><small className="asset-usd-value">{showBalance ? 'ارزش دلاری: —' : '••••'}</small></span>
             </button>
             <p className="reference-note">فقط دارایی‌هایی نمایش داده می‌شوند که موجودی آن‌ها از شبکه تأیید شده باشد.</p>
           </section>
@@ -365,7 +391,7 @@ export default function App() {
             <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
             <div className="market-data-grid"><div><small>Native asset</small><strong>DOTO</strong></div><div><small>Wallet balance</small><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined,{maximumFractionDigits:6})) : '••••'}</strong></div></div>
           </section>
-          <div className="market-unavailable"><Gem size={24}/><strong>قیمت بازار در دسترس نیست</strong><p>هنوز منبع قیمت معتبر به DotOne Wallet متصل نشده است؛ بنابراین قیمت یا درصد تغییر ساختگی نمایش داده نمی‌شود.</p></div>
+          <div className="market-unavailable"><Gem size={24}/><strong>قیمت بازار DOTO در دسترس نیست</strong><p>برای DOTO قیمت لحظه‌ای معتبر و قابل‌تأیید پیدا نشد. ارزش دلاری با قیمت ساختگی یا قیمت فروش خصوصی محاسبه نمی‌شود.</p></div>
           <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
         </section>}
         {activeTab === 'agent' && <section className="dashboard-tab-page agent-page" dir="rtl">
@@ -394,6 +420,18 @@ export default function App() {
           <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>امنیت کیف پول</strong><small>اطلاعات کلید به‌صورت رمزنگاری‌شده ذخیره شده است.</small></div><span>فعال</span></div>
             <div className="settings-line"><span>رمزنگاری حافظه محلی</span><strong>فعال</strong></div><div className="settings-line"><span>قفل خودکار</span><strong>۵ دقیقه</strong></div><div className="settings-line"><span>شبکه</span><strong>DotOne · {CHAIN_ID}</strong></div>
             <div className="settings-address"><strong>آدرس عمومی کیف پول</strong><p>{showAddress ? wallet.address : wallet.address.slice(0, 10) + '••••••••••••' + wallet.address.slice(-6)}</p><button onClick={() => setShowAddress(value => !value)}>{showAddress ? <EyeOff size={15}/> : <Eye size={15}/>} {showAddress ? 'مخفی کردن' : 'نمایش آدرس'}</button><button onClick={copyAddress}><Copy size={15}/> کپی آدرس</button></div>
+          </section>
+          <section className="settings-card password-change-card">
+            <div className="settings-heading"><KeyRound size={19}/><div><strong>تغییر رمز ورود</strong><small>رمز جدید با کلید رمزنگاری تازه روی همین دستگاه ذخیره می‌شود.</small></div></div>
+            <form className="password-change-form" onSubmit={changeWalletPassword}>
+              <label className="field-label">رمز فعلی</label>
+              <input className="field" type="password" autoComplete="current-password" value={currentWalletPassword} onChange={event => setCurrentWalletPassword(event.target.value)} placeholder="رمز فعلی کیف پول" required/>
+              <label className="field-label">رمز جدید <span>حداقل ۱۲ کاراکتر</span></label>
+              <input className="field" type="password" autoComplete="new-password" value={newWalletPassword} onChange={event => setNewWalletPassword(event.target.value)} placeholder="رمز جدید" required/>
+              <label className="field-label">تکرار رمز جدید</label>
+              <input className="field" type="password" autoComplete="new-password" value={confirmNewWalletPassword} onChange={event => setConfirmNewWalletPassword(event.target.value)} placeholder="تکرار رمز جدید" required/>
+              <button className="primary-btn full" disabled={busy || !currentWalletPassword || !newWalletPassword || !confirmNewWalletPassword}>{busy ? 'در حال تغییر رمز…' : 'ذخیره رمز جدید'} <ShieldCheck size={17}/></button>
+            </form>
           </section>
           <button className="dashboard-lock" onClick={lockWallet}><LockKeyhole size={17}/> قفل کردن کیف پول</button><button className="dashboard-remove" onClick={resetLocalWallet}><LogOut size={16}/> حذف کیف پول از این دستگاه</button>
           <p className="dashboard-disclaimer">ارسال دارایی و توکن‌های دیگر هنوز فعال نیستند. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی به این کیف پول منتقل نکنید.</p>
