@@ -318,3 +318,21 @@
 .password-change-form .primary-btn{margin-top:8px;background:linear-gradient(120deg,#00f5a0,#00c987);color:#03251a}
 .asset-usd-value{color:#00e99a!important;font-size:10px!important}
 .blue-balance-usd{margin-top:8px;color:#c1ffe4;font-size:12px;font-weight:600;direction:rtl;text-align:center}
+
+
+/* Live DotOne DEX contract verification */
+.contract-verification-card{margin-top:16px;padding:17px;border:1px solid #29483d;border-radius:15px;background:#101b1e}
+.contract-verification-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.contract-verification-heading>div{display:flex;flex-direction:column;gap:5px}
+.contract-verification-heading strong{font-size:13px;color:#e5f1eb}
+.contract-verification-heading small{font-size:9px;color:#849b90}
+.contract-list{display:flex;flex-direction:column}
+.contract-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #243b33}
+.contract-row-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.contract-row-info strong{font-size:10px;color:#d7e8df}
+.contract-row-info small{font-size:9px;color:#829990;font-family:monospace;overflow-wrap:anywhere}
+.contract-status{flex:0 0 auto;padding:5px 8px;border-radius:20px;font-size:9px;background:#26312c;color:#b8c5bd}
+.contract-status.verified{background:#173a2d;color:#86e3b7;border:1px solid #32664d}
+.contract-status.missing{background:#402b22;color:#f0b68a;border:1px solid #754d35}
+.contract-status.error{background:#3c2427;color:#efaaaa;border:1px solid #714044}
+.contract-footnote{margin:12px 0 0;color:#7f958a;font-size:9px;line-height:1.7}
