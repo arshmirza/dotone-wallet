@@ -275,7 +275,7 @@
 
 
 /* Full-screen passcode-style unlock inspired by the supplied reference */
-.auth-shell:has(.pin-unlock-screen){min-height:100svh;display:flex;align-items:stretch;justify-content:center;padding:0;background:linear-gradient(155deg,#328bd0 0%,#287fca 46%,#39a6d9 100%)}
+.auth-shell:has(.pin-unlock-screen){min-height:100svh;display:flex;align-items:stretch;justify-content:center;padding:0;background:radial-gradient(ellipse at 50% 35%,#123f32 0%,#071b16 48%,#030907 100%)}
 .auth-shell:has(.pin-unlock-screen) .auth-card{width:min(100%,520px);min-height:100svh;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:clamp(54px,13vh,118px) 28px max(22px,env(safe-area-inset-bottom));border:0;border-radius:0;background:transparent;box-shadow:none}
 .auth-shell:has(.pin-unlock-screen) .brand-lockup,.auth-shell:has(.pin-unlock-screen) .security-icon{display:none}
 .pin-unlock-screen{width:100%;display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center}
@@ -283,19 +283,26 @@
 .pin-unlock-screen h1{font:700 34px/1.1 Arial,sans-serif;letter-spacing:0;margin:0 0 36px;color:#fff}
 .pin-subtitle{font:600 16px/1.4 Arial,sans-serif;color:#f4f9ff;margin:0 0 20px}
 .pin-dots{height:31px;display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:clamp(62px,13vh,116px)}
-.pin-dots span{width:14px;height:14px;border:1.5px solid #a9d8f3;border-radius:50%;background:transparent}
+.pin-dots span{width:14px;height:14px;border:1.5px solid #8dffd4;border-radius:50%;background:transparent}
 .pin-dots span.filled{background:#fff;border-color:#fff;box-shadow:0 0 10px #ffffff66}
 .pin-keypad{width:min(100%,410px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,minmax(78px,1fr));column-gap:18px;row-gap:clamp(10px,2.4vh,24px)}
 .pin-key{min-width:0;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:#fff}
 .pin-key strong{font:600 32px/1 Arial,sans-serif}
-.pin-key small{min-height:14px;color:#d8edfb;font:600 12px/1 Arial,sans-serif;letter-spacing:.3px}
+.pin-key small{min-height:14px;color:#b9ffe5;font:600 12px/1 Arial,sans-serif;letter-spacing:.3px}
 .pin-key-symbol{color:#fff}
-.pin-password-toggle{margin:18px auto 0;border:0;background:transparent;color:#e3f3ff;font:600 12px Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}
+.pin-password-toggle{margin:18px auto 0;border:0;background:transparent;color:#aaffdf;font:600 12px Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}
 .pin-password-form{width:min(100%,360px);margin:16px auto 0;text-align:left}
 .pin-password-form .field{background:#ffffff18;border-color:#ffffff55;color:#fff}
-.pin-password-form .field::placeholder{color:#e0effb99}
+.pin-password-form .field::placeholder{color:#baffdf99}
 .pin-password-form .field-label{color:#fff}
-.pin-password-form .primary-btn{background:#fff;color:#2678b8}
-.pin-security-note{max-width:330px;margin:18px auto 0;color:#e1f1fc;font:11px/1.6 Arial,sans-serif;opacity:.82}
-.auth-shell:has(.pin-unlock-screen) .text-button{color:#f2f8ff;margin-top:12px}
+.pin-password-form .primary-btn{background:#fff;color:#063d2c}
+.pin-security-note{max-width:330px;margin:18px auto 0;color:#c5ffe9;font:11px/1.6 Arial,sans-serif;opacity:.82}
+.auth-shell:has(.pin-unlock-screen) .text-button{color:#d5ffef;margin-top:12px}
 @media(max-height:760px){.auth-shell:has(.pin-unlock-screen) .auth-card{padding-top:38px}.pin-lock-icon{height:58px;margin-bottom:14px}.pin-lock-icon svg{width:54px;height:54px}.pin-unlock-screen h1{margin-bottom:22px}.pin-dots{margin-bottom:34px}.pin-keypad{grid-template-rows:repeat(4,minmax(58px,1fr));row-gap:4px}.pin-key{min-height:58px}.pin-key strong{font-size:28px}}
+
+.pin-unlock-screen .pin-lock-icon{filter:drop-shadow(0 0 16px #00ff9d66)}
+.pin-dots span.filled{background:#00f5a0;border-color:#00f5a0;box-shadow:0 0 13px #00ffae99}
+.pin-key:active{color:#00ffb0;text-shadow:0 0 14px #00ffae}
+.pin-keypad .pin-key-symbol{color:#8dffd4}
+.pin-password-toggle{color:#9fffdc}
+.pin-password-form .primary-btn{background:linear-gradient(135deg,#00f5a0,#00c987);color:#03251a}
