@@ -1,0 +1,102 @@
+import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Contract, HDNodeWallet, JsonRpcProvider, Mnemonic, WebSocketProvider, Wallet, formatUnits, isAddress, parseEther } from 'ethers';
+import { NET } from './theme';
+
+export const provider = new JsonRpcProvider(NET.rpc);
+export async function assertNetwork() {
+  const network = await provider.getNetwork();
+  if (Number(network.chainId) !== NET.chainId) {
+    throw new Error(`Wrong network: expected chain ${NET.chainId}, received ${network.chainId}`);
+  }
+}
+const KEY = 'wallet_phrase';
+const PIN_HASH_KEY = 'dotone_pin_hash';
+const PIN_SALT_KEY = 'dotone_pin_salt';
+
+export const hasPin = async () => !!(await SecureStore.getItemAsync(PIN_HASH_KEY));
+export async function setPin(pin: string) {
+  if (!/^\d{4}$/.test(pin)) throw new Error('PIN must contain exactly 4 digits');
+  const salt = Array.from(Crypto.getRandomBytes(16)).map(x => x.toString(16).padStart(2, '0')).join('');
+  const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${pin}`);
+  await SecureStore.setItemAsync(PIN_SALT_KEY, salt, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  await SecureStore.setItemAsync(PIN_HASH_KEY, hash, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+}
+export async function verifyPin(pin: string) {
+  if (!/^\d{4}$/.test(pin)) return false;
+  const [salt, saved] = await Promise.all([SecureStore.getItemAsync(PIN_SALT_KEY), SecureStore.getItemAsync(PIN_HASH_KEY)]);
+  if (!salt || !saved) return false;
+  const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${pin}`);
+  return hash === saved;
+}
+export const newPhrase = () => Wallet.createRandom().mnemonic!.phrase;
+export const validPhrase = (p: string) => Mnemonic.isValidMnemonic(p);
+export const savePhrase = (p: string) => SecureStore.setItemAsync(KEY, p, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+export const loadPhrase = () => SecureStore.getItemAsync(KEY);
+export const wipe = async () => {
+  await SecureStore.deleteItemAsync(KEY);
+  await SecureStore.deleteItemAsync(PIN_HASH_KEY);
+  await SecureStore.deleteItemAsync(PIN_SALT_KEY);
+  await AsyncStorage.multiRemove(['hist', 'tokens']);
+};
+export const addressOf = (p: string) => HDNodeWallet.fromPhrase(p).address;
+export const fmt = (v: bigint, d = 18) => {
+  const raw = formatUnits(v, d);
+  const [whole, fraction = ''] = raw.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const decimals = fraction.slice(0, 6).replace(/0+$/, '');
+  return decimals ? `${grouped}.${decimals}` : grouped;
+};
+export const balance = async (a: string) => { await assertNetwork(); return provider.getBalance(a); };
+export { isAddress };
+
+const get = async (k: string) => JSON.parse((await AsyncStorage.getItem(k)) || '[]');
+export async function send(phrase: string, to: string, amount: string) {
+  await assertNetwork();
+  if (!isAddress(to)) throw new Error('Invalid address');
+  if (!amount.trim() || !/^\d+(\.\d+)?$/.test(amount.trim()) || parseEther(amount) <= 0n) throw new Error('Enter a valid amount greater than zero');
+  const w = HDNodeWallet.fromPhrase(phrase).connect(provider);
+  const tx = await w.sendTransaction({ to, value: parseEther(amount) });
+  const h = [{ hash: tx.hash, to, value: parseEther(amount).toString(), t: Date.now(), out: true }, ...(await get('hist'))].slice(0, 30);
+  await AsyncStorage.setItem('hist', JSON.stringify(h));
+  return tx;
+}
+export async function history(me: string) {
+  const local = await get('hist');
+  if (!NET.explorerApi) return local;
+  try {
+    const r = await (await fetch(`${NET.explorerApi}?module=account&action=txlist&address=${me}&sort=desc`)).json();
+    return (r.result || []).slice(0, 30).map((x: any) => ({ hash: x.hash, to: x.to, value: x.value, t: Number(x.timeStamp) * 1000, out: x.from.toLowerCase() === me.toLowerCase() }));
+  } catch { return local; }
+}
+
+const ABI = ['function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function name() view returns (string)'];
+export async function addToken(addr: string) {
+  if (!isAddress(addr)) throw new Error('Invalid contract address');
+  await new Contract(addr, ABI, provider).symbol();
+  const l = await get('tokens'); if (!l.includes(addr)) await AsyncStorage.setItem('tokens', JSON.stringify([...l, addr]));
+}
+export async function tokens(me: string) {
+  const out: any[] = [];
+  for (const a of await get('tokens')) {
+    try { const c = new Contract(a, ABI, provider); const [n, s, d, b] = await Promise.all([c.name(), c.symbol(), c.decimals(), c.balanceOf(me)]); out.push({ a, n, s, v: fmt(b, Number(d)) }); } catch {}
+  }
+  return out;
+}
+export async function lookup(q: string) {
+  q = q.trim();
+  if (/^0x[0-9a-fA-F]{64}$/.test(q)) {
+    const [tx, rc] = await Promise.all([provider.getTransaction(q), provider.getTransactionReceipt(q)]);
+    if (!tx) throw new Error('Transaction not found');
+    return { kind: 'tx', rows: [['Hash', tx.hash], ['From', tx.from], ['To', tx.to || 'Contract creation'], ['Value', `${fmt(tx.value)} ${NET.symbol}`], ['Block', String(tx.blockNumber ?? 'pending')], ['Status', rc ? (rc.status === 1 ? 'Success' : 'Failed') : 'Pending']] };
+  }
+  if (!isAddress(q)) throw new Error('Enter an address (0x…) or a transaction hash.');
+  const [b, n, code] = await Promise.all([provider.getBalance(q), provider.getTransactionCount(q), provider.getCode(q)]);
+  return { kind: 'addr', rows: [['Address', q], ['Balance', `${fmt(b)} ${NET.symbol}`], ['Transactions sent', String(n)], ['Type', code === '0x' ? 'Wallet' : 'Contract']] };
+}
+export function watch(cb: () => void) {
+  let p: any;
+  try { p = new WebSocketProvider(NET.ws); p.on('block', cb); } catch {}
+  return () => { try { p?.destroy(); } catch {} };
+}
