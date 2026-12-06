@@ -71,7 +71,7 @@ export default function App() {
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
-  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'activity' | 'settings'>('wallet')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings'>('wallet')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
 
@@ -317,7 +317,7 @@ export default function App() {
             <button className="card-refresh" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={17}/></button>
           </section>
           <section className="reference-actions" dir="ltr">
-            <button onClick={copyAddress}><span><Plus size={27}/></span><strong>Fund</strong></button>
+            <button onClick={() => setActiveTab('receive')}><span><ArrowDownLeft size={27}/></span><strong>Receive</strong></button>
             <button disabled title="ارسال پس از تکمیل و بررسی امضای تراکنش فعال می‌شود"><span><ArrowUpRight size={27}/></span><strong>Send</strong></button>
             <button disabled title="معامله هنوز فعال نیست"><span><RefreshCw size={25}/></span><strong>Trade</strong></button>
             <button disabled title="قابلیت Earn هنوز فعال نیست"><span><Activity size={25}/></span><strong>Earn</strong></button>
@@ -355,6 +355,17 @@ export default function App() {
           <div className="agent-suggestion"><strong>چه کارهایی در نظر داریم؟</strong><p>توضیح وضعیت شبکه، راهنمایی درباره امنیت کیف پول و کمک به درک تراکنش‌ها؛ هر اقدام مالی در آینده فقط پس از بررسی و تأیید مستقیم شما انجام می‌شود.</p></div>
           <p className="dashboard-disclaimer">Agent فعلاً فقط صفحه معرفی است و هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p>
         </section>}
+        {activeTab === 'receive' && <section className="dashboard-tab-page receive-page" dir="rtl">
+          <p className="eyebrow">RECEIVE ASSETS</p><h1>دریافت دارایی</h1>
+          <p className="muted">برای دریافت DOTO، آدرس عمومی زیر را برای فرستنده ارسال کنید.</p>
+          <section className="receive-address-card">
+            <div className="receive-network"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه دریافت · Chain ID {CHAIN_ID}</small></div></div>
+            <p className="receive-address">{wallet.address}</p>
+            <button className="secondary-action" onClick={copyAddress}><Copy size={16}/> کپی آدرس دریافت</button>
+          </section>
+          <div className="receive-warning"><ShieldCheck size={18}/><p>فقط دارایی سازگار با شبکه DotOne را به این آدرس ارسال کنید. ارسال توکن از شبکه‌های دیگر ممکن است باعث از دست رفتن دارایی شود.</p></div>
+          <button className="text-button receive-back" onClick={() => setActiveTab('wallet')}>بازگشت به کیف پول</button>
+        </section>}
         {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تاریخچه تراکنش‌های کیف پول</p><div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>هنوز فعالیتی ثبت نشده</strong><small>سرویس تاریخچه تراکنش‌ها هنوز متصل نشده است.</small></div></div></section>}
         {activeTab === 'settings' && <section className="dashboard-tab-page" dir="rtl">
           <p className="eyebrow">WALLET PREFERENCES</p><h1>تنظیمات</h1><p className="muted">مدیریت امنیت و دسترسی کیف پول.</p>
@@ -368,6 +379,7 @@ export default function App() {
       </section>
       <nav className="dashboard-nav reference-bottom-nav" aria-label="Main navigation">
         <button className={activeTab === 'wallet' ? 'selected' : ''} onClick={() => setActiveTab('wallet')}><Wallet size={20}/><span>Wallet</span></button>
+        <button className={activeTab === 'receive' ? 'selected' : ''} onClick={() => setActiveTab('receive')}><ArrowDownLeft size={20}/><span>Receive</span></button>
         <button className={activeTab === 'activity' ? 'selected' : ''} onClick={() => setActiveTab('activity')}><Activity size={20}/><span>Activity</span></button>
         <button className={activeTab === 'settings' ? 'selected' : ''} onClick={() => setActiveTab('settings')}><Settings size={20}/><span>Settings</span></button>
       </nav>
