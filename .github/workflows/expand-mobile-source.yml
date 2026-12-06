@@ -2,8 +2,6 @@ name: Expand mobile source archive
 on:
   push:
     branches: [main]
-    paths:
-      - "mobile/dotone-wallet-expo-source-v0.3.1.zip"
   workflow_dispatch:
 permissions:
   contents: write
