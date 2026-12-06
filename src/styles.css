@@ -167,3 +167,49 @@
 .dashboard-nav button{min-width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:#71887d;font-size:9px}
 .dashboard-nav button.selected{color:#8ce4b8}.dashboard-nav button.selected svg{filter:drop-shadow(0 0 7px #65dba588)}
 @media(max-width:540px){.dashboard-content{margin:22px auto 30px}.dashboard-header{height:62px;padding:0 14px}.dashboard-greeting h1{font-size:23px}.portfolio-card{padding:19px 16px 16px;border-radius:19px}.quick-info{gap:8px}.quick-info-item{padding:10px 8px;gap:7px}.quick-info-item strong{font-size:9px}.quick-info-item small{font-size:8px}.dashboard-nav{height:72px}.dashboard-nav button{min-width:68px}}
+
+
+/* Screenshot-inspired wallet home */
+.dashboard-shell{background:#090909;padding-bottom:94px}
+.reference-header{width:min(650px,calc(100% - 30px));margin:15px auto 22px;display:flex;align-items:center;gap:14px}
+.reference-tabs{height:66px;flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:5px;border:1px solid #303030;border-radius:38px;background:#1a1a1a;box-shadow:inset 0 1px 3px #ffffff0b}
+.reference-tabs button{height:54px;border:0;border-radius:30px;background:transparent;color:#aaa;font-size:15px;font-weight:600}
+.reference-tabs button.active{background:#152c38;color:#55aef5;box-shadow:0 2px 14px #0005}
+.profile-orb{width:62px;height:62px;flex:0 0 62px;border:4px solid #252025;border-radius:50%;background:linear-gradient(145deg,#f18aff,#a73bd2);color:white;font-size:24px;font-weight:700}
+.reference-content{width:min(650px,calc(100% - 30px));margin:0 auto 30px}
+.blue-balance-card{min-height:290px;position:relative;overflow:hidden;padding:24px 23px 20px;border:1px solid #5cbcff;border-radius:28px;background:linear-gradient(125deg,#0879ed 0%,#16c3e9 49%,#0759ed 100%);box-shadow:0 13px 35px #006fff2a,inset 0 1px 0 #ffffff66;color:#fff}
+.blue-balance-card:before,.blue-balance-card:after{content:'';position:absolute;inset:-40% 42% -40% 16%;border:1px solid #ffffff20;transform:rotate(-17deg);border-radius:35px;pointer-events:none}
+.blue-balance-card:after{inset:-30% 12% -40% 58%;transform:rotate(18deg)}
+.blue-card-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;color:#e5f7ff;font-size:13px}
+.blue-card-top .privacy-toggle{border-color:#ffffff55;background:#ffffff20;color:#fff}
+.blue-balance-value{position:relative;z-index:1;margin:40px 0 8px;text-align:center;direction:ltr;font:700 clamp(34px,9vw,54px) 'Pixelify Sans',sans-serif;letter-spacing:-1px;text-shadow:0 2px 15px #0051b855;overflow-wrap:anywhere}
+.blue-balance-value small{font:600 13px 'Pixelify Sans',sans-serif;letter-spacing:0}
+.blue-balance-status{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:22px;color:#e4faff;font-size:10px;text-align:center}
+.blue-balance-status .status-dot{background:#ffdf75}.blue-balance-status .status-dot.online{background:#9cffd0}
+.blue-card-brand{position:absolute;z-index:1;bottom:22px;left:0;right:0;text-align:center;color:#e9fbff;font:600 17px 'Pixelify Sans',sans-serif;text-shadow:0 1px 8px #004a8b66}
+.blue-card-brand span{margin-left:7px;font-size:12px;opacity:.8}
+.card-refresh{position:absolute;bottom:18px;right:18px;z-index:2;display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff20;color:white}
+.reference-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:27px 0 30px}
+.reference-actions button{display:flex;flex-direction:column;align-items:center;gap:9px;border:0;background:transparent;color:#fff}
+.reference-actions button>span{width:67px;height:67px;display:grid;place-items:center;border-radius:50%;background:#222;color:#f5f5f5}
+.reference-actions button strong{font-size:13px;font-weight:600}
+.reference-actions button:disabled{opacity:.52}
+.reference-assets,.reference-activity{overflow:hidden;margin-top:18px;padding:17px 15px;border:1px solid #202020;border-radius:24px;background:#181818}
+.reference-section-title{display:flex;align-items:center;justify-content:space-between;margin:0 3px 14px}
+.reference-section-title h2{margin:0;color:#55aaf0;font:600 16px 'Pixelify Sans',sans-serif}
+.reference-section-title>span{color:#777;font-size:10px}
+.reference-asset-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 3px;border:0;border-bottom:1px solid #ffffff0c;background:transparent;color:white;text-align:right}
+.reference-coin{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#72d8ff,#1478e9);color:#fff;font:700 26px 'Pixelify Sans',sans-serif}
+.reference-asset-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.reference-asset-name strong{font-size:14px}.reference-asset-name small{font-size:11px;color:#999}
+.reference-asset-balance{display:flex;flex-direction:column;gap:5px;text-align:left;direction:ltr}
+.reference-asset-balance strong{font-size:13px;font-weight:500}.reference-asset-balance small{font-size:11px;color:#999}
+.reference-note{margin:10px 4px 0;color:#858585;font-size:9px;line-height:1.7}
+.reference-activity{margin-top:20px;min-height:150px}
+.reference-empty{display:flex;align-items:center;gap:12px;padding:15px 3px}
+.reference-empty>span{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#78d68a,#259d65);color:#fff}
+.reference-empty>div{display:flex;flex-direction:column;gap:6px}
+.reference-empty strong{font-size:12px;color:#f3f3f3}.reference-empty small{font-size:10px;line-height:1.6;color:#929292}
+.reference-bottom-nav{height:68px;background:#101010f5;border-top-color:#292929}
+.reference-bottom-nav button{color:#888}.reference-bottom-nav button.selected{color:#56b2f6}
+@media(max-width:540px){.reference-header{margin:12px auto 19px;gap:10px}.reference-tabs{height:62px}.reference-tabs button{height:50px;font-size:14px}.profile-orb{width:58px;height:58px;flex-basis:58px}.blue-balance-card{min-height:270px;border-radius:25px;padding:20px 17px}.blue-balance-value{margin-top:38px}.reference-actions{margin:24px 0 27px}.reference-actions button>span{width:62px;height:62px}.reference-actions button strong{font-size:12px}.reference-assets,.reference-activity{border-radius:22px;padding:15px 12px}}
