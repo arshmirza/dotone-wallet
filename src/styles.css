@@ -336,3 +336,113 @@
 .contract-status.missing{background:#402b22;color:#f0b68a;border:1px solid #754d35}
 .contract-status.error{background:#3c2427;color:#efaaaa;border:1px solid #714044}
 .contract-footnote{margin:12px 0 0;color:#7f958a;font-size:9px;line-height:1.7}
+
+
+/* Mobile app theme parity — DotOne canonical palette */
+:root{
+  color-scheme:dark;
+  --doto-bg:#101411;
+  --doto-card:#1b241d;
+  --doto-text:#f4fff5;
+  --doto-sub:#9eafa1;
+  --doto-accent:#9BFF35;
+  --doto-ok:#4fae4e;
+  --doto-error:#e5534b;
+  --doto-line:#2d3b30;
+  font-family:'Pixelify Sans',system-ui,sans-serif;
+  color:var(--doto-text);
+  background:var(--doto-bg);
+}
+html,body,#root{min-height:100%;background:var(--doto-bg)}
+body{color:var(--doto-text)}
+.auth-shell,.wallet-shell,.dashboard-shell{
+  background:radial-gradient(ellipse at 50% -18%,#263b25 0,transparent 43%),var(--doto-bg);
+}
+.auth-card,.panel,.settings-card,.reference-empty,.empty-state,.receive-address-card,
+.market-network-card,.contract-verification-card,.contract-row,.agent-suggestion,
+.reference-asset-row,.asset-row,.dashboard-asset,.quick-info-item{
+  background:var(--doto-card);
+  border-color:var(--doto-line);
+  color:var(--doto-text);
+  box-shadow:none;
+}
+.auth-card{border-radius:20px}
+.brand-mark{background:var(--doto-accent);color:#14200e}
+.brand-mark span{color:#263b18}
+.security-icon,.empty-icon,.quick-info-icon,.agent-orb{
+  background:#273522;border-color:#425638;color:var(--doto-accent)
+}
+.eyebrow,.welcome-kicker,.copy-address,.text-button,.reveal-toggle,
+.panel-heading h2 svg,.section-title h2,.dashboard-section-heading h2,
+.reference-section-title,.nav-item.active,.dashboard-nav button.selected,
+.reference-bottom-nav button.selected{color:var(--doto-accent)}
+.auth-card h1,.welcome-row h1,.dashboard-greeting h1,.dashboard-tab-page h1,
+.tab-page h1,.panel-heading h2,.section-title h2,.dashboard-section-heading h2,
+.settings-heading strong,.reference-asset-name strong,.reference-empty strong,
+.empty-state h2{color:var(--doto-text)}
+.muted,.welcome-description,.welcome-legal,.panel-heading p,.section-title p,
+.dashboard-section-heading p,.asset-name small,.asset-amount small,
+.reference-note,.dashboard-disclaimer,.pin-security-note,.contract-footnote,
+.reference-empty small,.empty-state p,.settings-heading small,.security-row{
+  color:var(--doto-sub)
+}
+.field,.phrase-box,.address-value,.receive-address,.settings-address,
+.pin-dots,.pin-key,.pin-password-form{
+  background:#121a14;border-color:var(--doto-line);color:var(--doto-text)
+}
+.field:focus{border-color:var(--doto-accent);box-shadow:0 0 0 3px #9bff351c}
+.field::placeholder{color:#788879}
+.primary-btn,.welcome-create,.action-button,.portfolio-actions button{
+  background:var(--doto-accent);color:#17220f;border-color:var(--doto-accent);
+  box-shadow:none
+}
+.secondary-btn,.text-button,.welcome-restore,.portfolio-actions button+button,
+.secondary-action,.icon-button,.danger-button,.dashboard-lock,.dashboard-remove{
+  background:var(--doto-card);border-color:var(--doto-line);color:var(--doto-text)
+}
+.primary-btn:hover,.welcome-create:hover,.action-button:hover{filter:brightness(1.06)}
+.notice,.warning-box,.receive-warning{
+  background:#29271b;border-color:#5c5530;color:#e6d99a
+}
+.network-chip{background:var(--doto-card);border-color:var(--doto-line);color:var(--doto-sub)}
+.network-chip.connected{color:var(--doto-accent)}
+.network-chip.connected i,.status-dot.online,.status-dot{background:var(--doto-ok)}
+.network-chip.error i{background:var(--doto-error)}
+.wallet-header,.dashboard-header,.bottom-nav,.dashboard-nav,.reference-bottom-nav{
+  background:#151d17f2;border-color:var(--doto-line)
+}
+.main-balance,.portfolio-card,.blue-balance-card{
+  background:linear-gradient(145deg,#263a22 0%,#1c2a1c 58%,#17231b 100%);
+  border-color:#526d35;box-shadow:0 18px 48px #0004
+}
+.balance-label,.portfolio-top,.portfolio-status,.blue-card-top{color:#c2d1b9}
+.balance-number,.portfolio-amount,.blue-balance-value{color:var(--doto-text)}
+.balance-number span,.balance-caption,.portfolio-status{color:var(--doto-sub)}
+.privacy-toggle,.balance-eye,.card-refresh{
+  background:#ffffff0a;border-color:#526345;color:var(--doto-accent)
+}
+.asset-row,.reference-asset-row,.dashboard-asset{
+  background:var(--doto-card);border-color:var(--doto-line);color:var(--doto-text)
+}
+.coin-icon,.doto-icon,.reference-coin,.asset-logo{
+  background:var(--doto-accent);color:#17220f
+}
+.asset-note,.reference-note{color:var(--doto-sub)}
+.count-pill,.asset-count,.secure-tag,.contract-status{
+  background:#273522;border-color:#465b34;color:var(--doto-accent)
+}
+.address-value,.receive-address,.settings-address p{background:#121a14;border-color:var(--doto-line);color:var(--doto-text)}
+.security-row{border-color:var(--doto-line)}
+.security-row strong,.settings-line strong{color:var(--doto-text)}
+.settings-heading>span{color:var(--doto-accent)}
+.dashboard-nav button,.reference-bottom-nav button,.nav-item{color:#8b9a8d}
+.dashboard-nav button.selected,.reference-bottom-nav button.selected{color:var(--doto-accent)}
+.dashboard-nav button.selected svg,.reference-bottom-nav button.selected svg{filter:drop-shadow(0 0 7px #9bff3570)}
+.pin-key:hover,.icon-button:hover,.secondary-action:hover{border-color:var(--doto-accent);color:var(--doto-accent)}
+.danger-button,.dashboard-remove{background:#2b1d1b;border-color:#67403a;color:#efaaa0}
+.toast{background:var(--doto-accent);color:#17220f}
+.warning-box{background:#29271b;border-color:#5c5530;color:#e6d99a}
+@media(max-width:540px){
+  .auth-card{background:var(--doto-card)}
+  .wallet-header,.dashboard-header{background:#151d17f5}
+}
