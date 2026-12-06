@@ -1,0 +1,30 @@
+name: Expand mobile source archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/dotone-wallet-expo-source-v0.3.1.zip"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract Expo project
+        run: |
+          mkdir -p mobile/app
+          unzip -o mobile/dotone-wallet-expo-source-v0.3.1.zip -d mobile/app
+          test -f mobile/app/package.json
+          test -f mobile/app/src/App.tsx
+      - name: Commit expanded source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/app
+          git diff --cached --quiet || git commit -m "Expand Expo mobile source into mobile/app"
+          git push origin main
