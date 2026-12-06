@@ -231,3 +231,30 @@
 .reference-bottom-nav button.selected{color:#67f5bd}
 .reference-bottom-nav button.selected svg{filter:drop-shadow(0 0 7px #00f0a566)}
 .reference-actions button:active>span{box-shadow:0 0 18px #00eaa544}
+
+
+/* Independent DotOne UX views inspired by common multichain-wallet patterns */
+.market-network-card,.market-unavailable,.agent-suggestion{margin-top:18px;padding:18px;border:1px solid #24463d;border-radius:20px;background:linear-gradient(145deg,#12231f,#101719)}
+.market-network-top{display:flex;align-items:center;gap:12px}
+.market-network-top>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.market-network-top>div strong{color:#f1fff8;font-size:15px}
+.market-network-top>div small,.market-data-grid small{color:#8da69c;font-size:11px}
+.network-pill{padding:6px 9px;border:1px solid #596b62;border-radius:20px;color:#b9c9c1;font-size:10px}
+.network-pill.online{border-color:#00b98266;background:#00b98218;color:#65f5bd}
+.market-data-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #ffffff12}
+.market-data-grid>div{display:flex;flex-direction:column;gap:7px}
+.market-data-grid strong{color:#70f5c2;font-size:19px;direction:ltr;text-align:right}
+.market-unavailable{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 18px;color:#69f3bf}
+.market-unavailable strong{color:#f0fff8;font-size:14px}
+.market-unavailable p,.agent-suggestion p{margin:0;color:#9eafa8;font-size:12px;line-height:1.9}
+.secondary-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:14px;padding:13px;border:1px solid #00c99566;border-radius:14px;background:#063d30;color:#76ffd0;font-size:13px}
+.agent-page{text-align:center}
+.agent-orb{width:118px;height:118px;display:grid;place-items:center;margin:26px auto 18px;border:1px solid #65ffd455;border-radius:36px;background:radial-gradient(circle at 35% 25%,#28f2c5,#087d65 55%,#063b37);box-shadow:0 0 42px #00e9ae26,inset 0 0 22px #ffffff20;transform:rotate(-8deg)}
+.agent-orb span{color:#effff9;font:700 25px 'Pixelify Sans',sans-serif;transform:rotate(8deg);text-shadow:0 0 12px #00ffc1}
+.agent-page h2{margin:0 0 9px;color:#effff8;font-size:19px}
+.agent-page>.muted{max-width:420px;margin:0 auto;line-height:1.9}
+.agent-status{display:flex;align-items:center;justify-content:center;gap:9px;margin:22px 0 8px;padding:12px;border:1px solid #695e3155;border-radius:14px;background:#282315;color:#e8d69b;font-size:11px}
+.agent-status .status-dot{width:7px;height:7px;border-radius:50%;background:#d6b65d}
+.agent-suggestion{text-align:right}
+.agent-suggestion strong{display:block;margin-bottom:8px;color:#70f5c2;font-size:13px}
+.agent-page .dashboard-disclaimer{text-align:right}
