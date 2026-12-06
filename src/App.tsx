@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, ChevronRight, Clock3 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const RPC_URL = 'https://rpc.dotone.online'
@@ -69,7 +69,6 @@ export default function App() {
   const [balance, setBalance] = useState<string | null>(null)
   const [balanceStatus, setBalanceStatus] = useState('Balance has not been checked.')
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
-  const [latestBlock, setLatestBlock] = useState<number | null>(null)
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
   const [activeTab, setActiveTab] = useState<'wallet' | 'activity' | 'settings'>('wallet')
