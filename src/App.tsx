@@ -389,7 +389,7 @@ export default function App() {
       if (available < value + estimatedFee) throw new Error('موجودی برای مبلغ انتقال و کارمزد تخمینی شبکه کافی نیست.')
       const signer = new EthersWallet(wallet.privateKey, provider)
       const tx = await signer.sendTransaction({ to: destination, value })
-      const record: WalletActivity = { hash: tx.hash, to: getAddress(recipient), value: value.toString(), timestamp: Date.now(), out: true, status: 'pending' }
+      const record: WalletActivity = { hash: tx.hash, from: wallet.address, to: getAddress(recipient), value: value.toString(), timestamp: Date.now(), out: true, status: 'pending' }
       const updated = [record, ...activity.filter(item => item.hash !== tx.hash)].slice(0, 30)
       setActivity(updated); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(updated))
       setSendTo(''); setSendAmount(''); setNotice(`تراکنش ارسال شد و در انتظار تأیید شبکه است: ${tx.hash}`)
