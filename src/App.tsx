@@ -6,6 +6,15 @@ const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
 const RPC_URL = 'https://rpc.dotone.online'
 const CHAIN_ID = 505
+const DEX_CONTRACTS = [
+  { id: 'v2Factory', name: 'Swap V2 Factory', address: '0xd728243a996c615a44eedcd40ae311083b9b9279' },
+  { id: 'v2Router', name: 'Swap V2 Router', address: '0x63b76b550ff13b8b681e65c1c5ec7d4cf30143f7' },
+  { id: 'wrappedDoto', name: 'Wrapped DOTO (V2)', address: '0x1b6FFd37758092cD7867223e6Fd4f4C1aB50cD53' },
+  { id: 'v3Factory', name: 'Swap V3 Factory', address: '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e' },
+  { id: 'v3Router', name: 'Swap V3 Router', address: '0x4f61f2bc2c265fd7d62066c5361499f8a036abc7' },
+  { id: 'v3Quoter', name: 'Swap V3 Quoter', address: '0xa76ad6f128ee05149f7d3f06439e13f79aaaaa55' },
+  { id: 'v3PositionManager', name: 'V3 Position Manager', address: '0x3668cf0db95bc8ffa866bda1cac49b30a1d63071' },
+] as const
 const AUTO_LOCK_MS = 5 * 60 * 1000
 
 type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
@@ -100,6 +109,7 @@ export default function App() {
   const [balance, setBalance] = useState<string | null>(null)
   const [balanceStatus, setBalanceStatus] = useState('Balance has not been checked.')
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
+  const [dexChecks, setDexChecks] = useState<Record<string, 'checking' | 'verified' | 'missing' | 'error'>>(() => Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'checking'])))
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
   const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings'>('wallet')
@@ -109,10 +119,27 @@ export default function App() {
   useEffect(() => {
     let alive = true
     const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
-    provider.getNetwork().then(async network => {
-      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong chain')
-      if (alive) setNetworkStatus('connected')
-    }).catch(() => { if (alive) setNetworkStatus('error') })
+    void (async () => {
+      try {
+        const network = await provider.getNetwork()
+        if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong chain')
+        if (alive) setNetworkStatus('connected')
+        const results = await Promise.all(DEX_CONTRACTS.map(async contract => {
+          try {
+            const bytecode = await provider.getCode(contract.address)
+            return [contract.id, bytecode && bytecode !== '0x' ? 'verified' : 'missing'] as const
+          } catch {
+            return [contract.id, 'error'] as const
+          }
+        }))
+        if (alive) setDexChecks(Object.fromEntries(results))
+      } catch {
+        if (alive) {
+          setNetworkStatus('error')
+          setDexChecks(Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'error'])))
+        }
+      }
+    })()
     return () => { alive = false; void provider.destroy() }
   }, [])
 
@@ -440,6 +467,20 @@ export default function App() {
           <section className="market-network-card">
             <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
             <div className="market-data-grid"><div><small>Native asset</small><strong>DOTO</strong></div><div><small>Wallet balance</small><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString(undefined,{maximumFractionDigits:6})) : '••••'}</strong></div></div>
+          </section>
+          <section className="contract-verification-card">
+            <div className="contract-verification-heading"><div><strong>بررسی قراردادهای Swap</strong><small>بررسی کد قراردادها روی RPC شبکه اصلی</small></div><span className={Object.values(dexChecks).every(status => status === 'verified') ? 'network-pill online' : 'network-pill'}>{Object.values(dexChecks).filter(status => status === 'verified').length}/{DEX_CONTRACTS.length} Verified</span></div>
+            <div className="contract-list">
+              {DEX_CONTRACTS.map(contract => {
+                const status = dexChecks[contract.id] ?? 'checking'
+                const label = status === 'verified' ? 'تأیید شد' : status === 'missing' ? 'کد پیدا نشد' : status === 'error' ? 'خطای RPC' : 'در حال بررسی'
+                return <div className="contract-row" key={contract.id}>
+                  <div className="contract-row-info"><strong>{contract.name}</strong><small>{contract.address.slice(0, 10)}…{contract.address.slice(-6)}</small></div>
+                  <span className={`contract-status ${status}`}>{label}</span>
+                </div>
+              })}
+            </div>
+            <p className="contract-footnote">این بررسی فقط وجود کد قرارداد را تأیید می‌کند؛ هنوز به معنی فعال بودن Swap یا تأیید امنیت قرارداد نیست.</p>
           </section>
           <div className="market-unavailable"><Gem size={24}/><strong>قیمت بازار DOTO در دسترس نیست</strong><p>برای DOTO قیمت لحظه‌ای معتبر و قابل‌تأیید پیدا نشد. ارزش دلاری با قیمت ساختگی یا قیمت فروش خصوصی محاسبه نمی‌شود.</p></div>
           <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
