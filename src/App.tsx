@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatEther, getAddress, JsonRpcProvider, Wallet as EthersWallet } from 'ethers'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const RPC_URL = 'https://rpc.dotone.online'
@@ -59,6 +59,8 @@ export default function App() {
   const [wallet, setWallet] = useState<ActiveWallet | null>(null)
   const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>(() => readStoredWallet() ? 'unlock' : 'home')
   const [password, setPassword] = useState('')
+  const [lockDigits, setLockDigits] = useState('')
+  const [showUnlockPassword, setShowUnlockPassword] = useState(false)
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phraseInput, setPhraseInput] = useState('')
   const [recoveryPhrase, setRecoveryPhrase] = useState('')
@@ -104,6 +106,8 @@ export default function App() {
     setPassword('')
     setBalance(null)
     setBalanceStatus('Unlock your wallet to view its balance.')
+    setLockDigits('')
+    setShowUnlockPassword(false)
     setScreen('unlock')
     setNotice('Wallet locked.')
   }
@@ -169,6 +173,8 @@ export default function App() {
       setPassword('')
       setLastActivity(Date.now())
       setScreen('home')
+      setLockDigits('')
+      setShowUnlockPassword(false)
       setNotice('Wallet unlocked.')
     } catch {
       setNotice('Incorrect password or damaged wallet data.')
@@ -249,14 +255,30 @@ export default function App() {
           <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
           <div className="security-icon"><LockKeyhole size={24}/></div>
           {screen === 'unlock' && storedExists ? <>
-            <p className="eyebrow">SECURE ACCESS</p><h1>Unlock your wallet</h1><p className="muted">Your encrypted wallet is saved on this device.</p>
-            <form onSubmit={event => { event.preventDefault(); void unlockWallet() }}>
-              <label className="field-label">Wallet password</label>
-              <input className="field" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoFocus/>
-              <button className="primary-btn full" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock wallet'} <LockKeyhole size={17}/></button>
-            </form>
-            <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword('') }}>Restore using recovery phrase</button>
-          </> : screen === 'create' ? <>
+            <section className="pin-unlock-screen">
+              <div className="pin-lock-icon"><LockKeyhole size={66} strokeWidth={2.8}/></div>
+              <h1>Unlock</h1>
+              <p className="pin-subtitle">Enter passcode or use fingerprint</p>
+              <div className="pin-dots" aria-label={lockDigits.length + ' of 4 digits entered'}>
+                {[0,1,2,3].map(index => <span key={index} className={index < lockDigits.length ? 'filled' : ''}/>)}
+              </div>
+              <div className="pin-keypad">
+                {['1','2','3','4','5','6','7','8','9','fingerprint','0','delete'].map(key => key === 'fingerprint' ?
+                  <div className="pin-key pin-key-symbol" key={key} aria-label="Fingerprint icon"><Fingerprint size={43}/></div> :
+                  key === 'delete' ?
+                  <button type="button" className="pin-key pin-key-symbol" key={key} aria-label="Delete digit" onClick={() => setLockDigits(value => value.slice(0,-1))}><Delete size={27}/></button> :
+                  <button type="button" className="pin-key" key={key} onClick={() => setLockDigits(value => value.length < 4 ? value + key : value)}><strong>{key}</strong>{key === '2' ? <small>ABC</small> : key === '3' ? <small>DEF</small> : key === '4' ? <small>GHI</small> : key === '5' ? <small>JKL</small> : key === '6' ? <small>MNO</small> : key === '7' ? <small>PQRS</small> : key === '8' ? <small>TUV</small> : key === '9' ? <small>WXYZ</small> : <small>&nbsp;</small>}</button>
+                )}
+              </div>
+              <button className="pin-password-toggle" type="button" onClick={() => setShowUnlockPassword(value => !value)}>{showUnlockPassword ? 'Hide wallet password' : 'Use wallet password instead'}</button>
+              {showUnlockPassword && <form className="pin-password-form" onSubmit={event => { event.preventDefault(); void unlockWallet() }}>
+                <label className="field-label">Wallet password</label>
+                <input className="field" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your wallet password" autoFocus/>
+                <button className="primary-btn full" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock wallet'} <LockKeyhole size={17}/></button>
+              </form>}
+              <p className="pin-security-note">Passcode and biometric unlock are not configured yet. Use your wallet password for secure access.</p>
+            </section>
+            <button className="text-button" onClick={() => { setScreen('restore'); setPassword(''); setConfirmPassword(''); setLockDigits('') }}>Restore using recovery phrase</button>          </> : screen === 'create' ? <>
             <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
             <form onSubmit={event => { event.preventDefault(); void createWallet() }}>
               <label className="field-label">Create password <span>12+ characters</span></label>
