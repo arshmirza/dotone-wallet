@@ -665,7 +665,7 @@ export default function App() {
           </section>
           <section className="reference-activity" dir="rtl">
             <div className="reference-section-title"><h2>Activity</h2><span>فعالیت اخیر</span></div>
-            <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>هنوز فعالیتی ثبت نشده</strong><small>تراکنش‌های تأییدشده پس از اتصال سرویس تاریخچه اینجا نمایش داده می‌شوند.</small></div></div>
+            {activity.slice(0,3).length ? <>{activity.slice(0,3).map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{new Date(item.timestamp).toLocaleString()}</small></span><strong className="activity-amount">{item.out ? '-' : '+'}{formatEther(BigInt(item.value || '0'))} DOTO</strong></a>)}<button className="text-button" onClick={() => setActiveTab('activity')}>مشاهده همه تراکنش‌ها</button></> : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>{activityLoading ? 'در حال دریافت تاریخچه…' : 'هنوز فعالیتی ثبت نشده'}</strong><small>{activityError || 'تراکنش‌های ورودی و خروجی پس از دریافت از DotScan اینجا نمایش داده می‌شوند.'}</small></div></div>}
           </section>
         </>}
         {activeTab === 'market' && <section className="dashboard-tab-page market-page" dir="rtl">
