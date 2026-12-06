@@ -1,14 +1,16 @@
 # DotOne Wallet — Mobile workspace
 
-This directory is reserved for the Expo / React Native mobile application. The existing Vite web wallet remains at the repository root and is not modified.
+The Expo / React Native wallet source is stored in this directory as `dotone-wallet-expo-source-v0.3.1.zip`. The existing Vite web wallet at the repository root remains untouched.
 
-## Mobile app configuration (source package v0.3.1)
+A GitHub Actions workflow expands the archive into `mobile/app/` on the next push to `main`.
+
+## Included app configuration
 - Expo SDK 52 / React Native 0.76
 - DotOne EVM mainnet, chain ID 505
 - Native asset: DOTO
 - RPC: https://rpc.dotone.online
-- PIN: four-digit local unlock flow
-- Theme: dark with neon-green accent
+- Four-digit local PIN flow
+- Dark theme with neon-green accent
 
-## Build status
-The mobile source package has not yet been committed here. Android/iOS builds and live transaction tests are not verified. Do not use with significant funds until the source is added, built, tested, and independently audited.
+## Verification status
+The archive integrity was checked locally. The app has not yet passed a dependency-installed TypeScript check, Android build, or live transaction test. Do not use with significant funds until built, tested, and independently audited.
