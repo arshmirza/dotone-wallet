@@ -306,3 +306,15 @@
 .pin-keypad .pin-key-symbol{color:#8dffd4}
 .pin-password-toggle{color:#9fffdc}
 .pin-password-form .primary-btn{background:linear-gradient(135deg,#00f5a0,#00c987);color:#03251a}
+
+
+/* Wallet password update and token USD value */
+.password-change-card{margin-top:18px}
+.password-change-form{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.password-change-form .field-label{margin-top:4px;color:#a8c9bc;font-size:12px}
+.password-change-form .field{width:100%;min-height:46px;padding:12px 13px;border:1px solid #285244;border-radius:12px;background:#08130f;color:#effff8;font:inherit;font-size:13px;outline:none}
+.password-change-form .field:focus{border-color:#00efa0;box-shadow:0 0 0 3px #00efa01c}
+.password-change-form .field::placeholder{color:#68877a}
+.password-change-form .primary-btn{margin-top:8px;background:linear-gradient(120deg,#00f5a0,#00c987);color:#03251a}
+.asset-usd-value{color:#00e99a!important;font-size:10px!important}
+.blue-balance-usd{margin-top:8px;color:#c1ffe4;font-size:12px;font-weight:600;direction:rtl;text-align:center}
