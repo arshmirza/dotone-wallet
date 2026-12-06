@@ -15,7 +15,8 @@
     "react": "latest",
     "react-dom": "latest",
     "lucide-react": "latest",
-    "ethers": "^6.15.0"
+    "ethers": "^6.15.0",
+    "qrcode.react": "^4.2.0"
   },
   "devDependencies": {
     "@types/react": "latest",
