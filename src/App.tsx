@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Contract, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
@@ -169,6 +169,8 @@ export default function App() {
   const [dexChecks, setDexChecks] = useState<Record<string, 'checking' | 'verified' | 'missing' | 'error'>>(() => Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'checking'])))
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
+  const [gyroEnabled, setGyroEnabled] = useState(false)
+  const [gyroTilt, setGyroTilt] = useState({ x: 0, y: 0 })
   const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer'>('wallet')
   const [sendTo, setSendTo] = useState('')
   const [sendAmount, setSendAmount] = useState('')
@@ -183,6 +185,41 @@ export default function App() {
   const [explorerError, setExplorerError] = useState('')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
+
+  const enableGyroscope = async () => {
+    if (!('DeviceOrientationEvent' in window)) {
+      setNotice('این دستگاه از سنسور جهت‌یابی پشتیبانی نمی‌کند.')
+      return
+    }
+    try {
+      const orientationApi = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> }
+      if (typeof orientationApi.requestPermission === 'function') {
+        const permission = await orientationApi.requestPermission()
+        if (permission !== 'granted') {
+          setNotice('مجوز سنسور حرکت داده نشد. می‌توانی بعداً دوباره امتحان کنی.')
+          return
+        }
+      }
+      setGyroEnabled(true)
+      setNotice('افکت حرکتی کارت فعال شد.')
+    } catch {
+      setNotice('فعال‌سازی سنسور ممکن نشد؛ دسترسی حسگر و اتصال امن مرورگر را بررسی کن.')
+    }
+  }
+
+  useEffect(() => {
+    if (!gyroEnabled) {
+      setGyroTilt({ x: 0, y: 0 })
+      return
+    }
+    const handleOrientation = (event: DeviceOrientationEvent) => {
+      const gamma = Math.max(-25, Math.min(25, event.gamma ?? 0))
+      const beta = Math.max(-25, Math.min(25, (event.beta ?? 0) - 35))
+      setGyroTilt({ x: gamma / 25, y: beta / 25 })
+    }
+    window.addEventListener('deviceorientation', handleOrientation, true)
+    return () => window.removeEventListener('deviceorientation', handleOrientation, true)
+  }, [gyroEnabled])
 
   useEffect(() => {
     let alive = true
@@ -696,8 +733,8 @@ export default function App() {
       </header>
       <section className="wallet-content dashboard-content reference-content">
         {activeTab === 'wallet' && <>
-          <section className="blue-balance-card" dir="rtl">
-            <div className="blue-card-top"><span>موجودی کیف پول</span><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div>
+          <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" style={{ transform: `perspective(900px) rotateX(${-gyroTilt.y * 5}deg) rotateY(${gyroTilt.x * 7}deg)`, '--gyro-x': `${50 + gyroTilt.x * 22}%`, '--gyro-y': `${50 + gyroTilt.y * 22}%` } as CSSProperties}>
+            <div className="blue-card-top"><span>موجودی کیف پول</span><div className="blue-card-controls"><button className={gyroEnabled ? 'gyro-toggle active' : 'gyro-toggle'} onClick={() => gyroEnabled ? setGyroEnabled(false) : void enableGyroscope()} aria-label={gyroEnabled ? 'Disable motion effect' : 'Enable motion effect'} title="افکت ژیروسکوپ">{gyroEnabled ? '3D ON' : '3D'}</button><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div></div>
             <div className="blue-balance-value">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••••••'} <small>DOTO</small></div>
             <div className="blue-balance-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
             <div className="blue-card-brand"><img src="/dotone-wallet/dotone-logo.png" alt="DotOne"/> DotOne Wallet</div>
