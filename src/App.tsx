@@ -170,6 +170,8 @@ export default function App() {
   const [nativePrice, setNativePrice] = useState<number | null>(null)
   const [balanceStatus, setBalanceStatus] = useState('Balance has not been checked.')
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
+  const [latestBlockNumber, setLatestBlockNumber] = useState<number | null>(null)
+  const [blockCheckStatus, setBlockCheckStatus] = useState<'checking' | 'ok' | 'error'>('checking')
   const [dexChecks, setDexChecks] = useState<Record<string, 'checking' | 'verified' | 'missing' | 'error'>>(() => Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'checking'])))
   const [showAddress, setShowAddress] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
@@ -261,11 +263,24 @@ export default function App() {
   useEffect(() => {
     let alive = true
     const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+    const refreshLatestBlock = async () => {
+      try {
+        const blockNumber = await provider.getBlockNumber()
+        if (alive) {
+          setLatestBlockNumber(blockNumber)
+          setBlockCheckStatus('ok')
+          setNetworkStatus('connected')
+        }
+      } catch {
+        if (alive) setBlockCheckStatus('error')
+      }
+    }
     void (async () => {
       try {
         const network = await provider.getNetwork()
         if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong chain')
         if (alive) setNetworkStatus('connected')
+        await refreshLatestBlock()
         const results = await Promise.all(DEX_CONTRACTS.map(async contract => {
           try {
             const bytecode = await provider.getCode(contract.address)
@@ -278,11 +293,17 @@ export default function App() {
       } catch {
         if (alive) {
           setNetworkStatus('error')
+          setBlockCheckStatus('error')
           setDexChecks(Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'error'])))
         }
       }
     })()
-    return () => { alive = false; void provider.destroy() }
+    const blockTimer = window.setInterval(() => { void refreshLatestBlock() }, 15000)
+    return () => {
+      alive = false
+      window.clearInterval(blockTimer)
+      void provider.destroy()
+    }
   }, [])
 
   useEffect(() => {
@@ -1096,7 +1117,7 @@ export default function App() {
               ['help','Help & About','راهنما و اطلاعات برنامه']
             ].map(([key,title,description]) => <button key={key} className={settingsPage === key ? 'settings-menu-item selected' : 'settings-menu-item'} onClick={() => setSettingsPage(key)}><strong>{title}</strong><small>{description}</small><span>‹</span></button>)}
           </div>
-          {settingsPage === 'main' && <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>وضعیت کیف پول</strong><small>DotOne Mainnet · Chain ID {CHAIN_ID}</small></div><span>{networkStatus === 'connected' ? 'متصل' : 'بررسی اتصال'}</span></div><p className="muted">برای مدیریت هر بخش، یکی از گزینه‌های بالا را انتخاب کن.</p></section>}
+          {settingsPage === 'main' && <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>وضعیت کیف پول</strong><small>DotOne Mainnet · Chain ID {CHAIN_ID}</small></div><span>{networkStatus === 'connected' ? 'متصل' : networkStatus === 'error' ? 'خطای اتصال' : 'در حال بررسی'}</span></div><div className="settings-line"><span>وضعیت RPC</span><strong>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'error' ? 'Offline' : 'Checking'}</strong></div><div className="settings-line"><span>آخرین بلاک شبکه</span><strong>{latestBlockNumber === null ? '—' : latestBlockNumber.toLocaleString('en-US')}</strong></div><div className="settings-line"><span>تست دریافت بلاک</span><strong>{blockCheckStatus === 'ok' ? 'موفق' : blockCheckStatus === 'error' ? 'ناموفق' : 'در حال بررسی'}</strong></div><p className="muted">شماره بلاک به‌صورت خودکار هر ۱۵ ثانیه از RPC شبکه دریافت می‌شود.</p><p className="muted">برای مدیریت هر بخش، یکی از گزینه‌های بالا را انتخاب کن.</p></section>}
           {settingsPage === 'portfolio' && <section className="settings-card"><h2>Portfolio</h2><div className="portfolio-total"><small>ارزش قابل محاسبه</small><strong>{nativePrice !== null && balance !== null ? (Number(balance)*nativePrice).toLocaleString('en-US',{maximumFractionDigits:4})+' WUSDT' : '—'}</strong><small>قیمت مرجع فقط در صورت دریافت داده معتبر نمایش داده می‌شود.</small></div><div className="settings-line"><span>DOTO</span><strong>{balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:6})}</strong></div>{tokenAssets.map(t=><div className="settings-line" key={t.address}><span>{t.symbol}</span><strong>{Number(t.balance).toLocaleString('en-US',{maximumFractionDigits:6})}</strong></div>)}</section>}
           {settingsPage === 'appearance' && <section className="settings-card"><h2>Appearance</h2><p className="muted">انتخاب پوسته برنامه</p><div className="settings-choice-row">{[['dark','Dark'],['light','Light'],['system','System']].map(([v,l])=><button key={v} className={walletTheme===v?'choice-active':''} onClick={()=>{setWalletTheme(v);localStorage.setItem('dotone-theme',v)}}>{l}</button>)}</div><p className="muted">حالت Dark پوسته اصلی DotOne است. حالت‌های دیگر در نسخه فعلی ذخیره می‌شوند؛ ممکن است برخی اجزا هنوز پوسته کامل نداشته باشند.</p></section>}
           {settingsPage === 'assets' && <section className="settings-card"><h2>Assets & Activity</h2><label className="settings-toggle-row"><span><strong>مخفی‌کردن موجودی‌های کوچک</strong><small>فقط روی نمایش فهرست دارایی‌ها اثر می‌گذارد.</small></span><input type="checkbox" checked={hideSmallBalances} onChange={e=>{setHideSmallBalances(e.target.checked);localStorage.setItem('dotone-hide-small',String(e.target.checked))}}/></label><div className="settings-line"><span>تاریخچه تراکنش</span><button onClick={()=>setActiveTab('activity')}>مشاهده Activity</button></div><div className="settings-line"><span>مدیریت توکن‌ها</span><button onClick={()=>setActiveTab('tokens')}>مدیریت Assets</button></div></section>}
