@@ -82,8 +82,9 @@ function Main({ phrase, wiped }: any) {
   const [d, setD] = useState<any>({}); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setBusy(true);
-    try { const [b, h, t, p] = await Promise.all([X.balance(me), X.history(me), X.tokens(me), X.priceInWUSDT('native')]);
-      const priced = await Promise.all(t.map(async (token: any) => ({ ...token, price: await X.priceInWUSDT(token.a) })));
+    try { const [b, h, t] = await Promise.all([X.balance(me), X.history(me), X.tokens(me)]);
+      const p = await X.priceInWUSDT('native').catch(() => null);
+      const priced = await Promise.all(t.map(async (token: any) => ({ ...token, price: await X.priceInWUSDT(token.a).catch(() => null) })));
       setD({ b, h, t: priced, p }); }
     catch (e: any) { setD((p: any) => ({ ...p, err: 'Network unreachable. Pull down to retry.' })); }
     setBusy(false);
