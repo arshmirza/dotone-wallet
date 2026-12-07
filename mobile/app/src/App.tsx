@@ -148,15 +148,6 @@ function Tokens({ list, reload }: any) {
     <Btn ghost t="Add token" onPress={async () => { try { await X.addToken(a.trim()); setA(''); reload(); } catch (e: any) { Alert.alert('Could not add token', e.shortMessage || e.message); } }} /></>;
 }
 
-function Explore() {
-  const [q, setQ] = useState(''); const [r, setR] = useState<any>(null); const [err, setErr] = useState('');
-  const go = async () => { setErr(''); setR(null); try { setR(await X.lookup(q)); } catch (e: any) { setErr(e.shortMessage || e.message); } };
-  return <><Text style={s.h2}>Explorer</Text>
-    <In placeholder="Address or transaction hash" value={q} onChangeText={setQ} onSubmitEditing={go} />
-    <Btn t="Search" onPress={go} />{err ? <Text style={{ color: C.err }}>{err}</Text> : null}
-    {r?.rows.map(([k, v]: any) => <View key={k} style={s.item}><Text style={[s.sub, { width: 90 }]}>{k}</Text><Text style={[s.t, { flex: 1 }]} selectable>{v}</Text></View>)}</>;
-}
-
 function Settings({ me, phrase, wiped }: any) {
   const [seed, setSeed] = useState(false);
   const [pinModal, setPinModal] = useState(false);
