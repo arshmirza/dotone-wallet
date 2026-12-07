@@ -192,6 +192,20 @@ export default function App() {
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
 
+  const nativeHoldingValue = balance !== null && nativePrice !== null
+    ? Number(balance) * nativePrice
+    : null
+  const tokenHoldingValues = tokenAssets.map(token => ({
+    balance: Number(token.balance),
+    value: token.priceWusdt == null ? null : Number(token.balance) * token.priceWusdt,
+  }))
+  const hasUnpricedHoldings =
+    (Number(balance || 0) > 0 && nativeHoldingValue === null) ||
+    tokenHoldingValues.some(token => token.balance > 0 && token.value === null)
+  const totalPortfolioValue = hasUnpricedHoldings
+    ? null
+    : (nativeHoldingValue || 0) + tokenHoldingValues.reduce((sum, token) => sum + (token.value || 0), 0)
+
   const enableGyroscope = async () => {
     if (!('DeviceOrientationEvent' in window)) {
       setNotice('این دستگاه از سنسور جهت‌یابی پشتیبانی نمی‌کند.')
@@ -741,6 +755,11 @@ export default function App() {
         {activeTab === 'wallet' && <>
           <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" onClick={() => { if (!gyroEnabled) void enableGyroscope() }} style={{ '--gyro-x': `${50 + gyroTilt.x * 30}%`, '--gyro-y': `${50 + gyroTilt.y * 30}%`, '--gyro-shadow-x': `${gyroTilt.x * 7}px`, '--gyro-shadow-y': `${gyroTilt.y * 7}px` } as CSSProperties}>
             <div className="blue-card-top"><span>موجودی کیف پول</span><div className="blue-card-controls"><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div></div>
+            <div className="blue-portfolio-total">
+              <small>ارزش کل دارایی‌ها</small>
+              <strong>{showBalance ? (totalPortfolioValue === null ? '—' : totalPortfolioValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})) : '••••••'}</strong>
+              <span>WUSDT</span>
+            </div>
             <div className="blue-balance-value">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••••••'} <small>DOTO</small></div>
             <div className="blue-balance-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
             <div className="blue-card-brand"><img src="/dotone-wallet/dotone-logo.png" alt="DotOne"/> DotOne Wallet</div>
