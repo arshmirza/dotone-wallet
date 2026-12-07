@@ -735,3 +735,26 @@ input,textarea,.field,.field-label{
 @media(prefers-reduced-motion:reduce){
   .blue-balance-card{transition:none}
 }
+
+
+/* Expanded settings navigation and feature panels */
+.settings-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.settings-menu-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:82px;padding:14px 38px 14px 14px;border:1px solid var(--line,#2d3b30);border-radius:16px;background:var(--card,#1b241d);color:var(--text,#f4fff5);text-align:right}
+.settings-menu-item strong{font-size:13px;font-weight:700}
+.settings-menu-item small{font-size:11px;color:var(--sub,#9eafa1);line-height:1.5}
+.settings-menu-item>span{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:23px;color:var(--sub,#9eafa1)}
+.settings-menu-item.selected{border-color:#9bff35;background:#9bff3510}
+.settings-card h2{margin:0 0 12px;font-size:17px}
+.settings-choice-row{display:flex;gap:9px;margin:14px 0}
+.settings-choice-row button{flex:1;padding:12px 10px;border:1px solid var(--line,#2d3b30);border-radius:12px;background:transparent;color:var(--text,#f4fff5)}
+.settings-choice-row button.choice-active{border-color:#9bff35;background:#9bff3518;color:#caff8c}
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line,#2d3b30);color:var(--text,#f4fff5)}
+.settings-toggle-row span{display:flex;flex-direction:column;gap:5px}
+.settings-toggle-row small{color:var(--sub,#9eafa1);font-size:11px}
+.settings-toggle-row input{width:20px;height:20px;accent-color:#9bff35}
+.feature-status{display:inline-flex;padding:7px 11px;border-radius:999px;background:#9bff3516;color:#caff8c;font-size:12px}
+.portfolio-total{display:flex;flex-direction:column;gap:7px;padding:18px;border-radius:15px;background:#9bff3510;margin:12px 0 16px}
+.portfolio-total strong{font:700 25px 'Pixelify Sans',monospace;color:#caff8c}
+.portfolio-total small{color:var(--sub,#9eafa1);font-size:11px}
+.blue-balance-card{cursor:pointer}
+@media(max-width:420px){.settings-menu-grid{gap:8px}.settings-menu-item{min-height:78px;padding:12px 32px 12px 10px}.settings-menu-item strong{font-size:12px}.settings-menu-item small{font-size:10px}}
