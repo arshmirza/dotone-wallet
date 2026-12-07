@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Contract, HDNodeWallet, JsonRpcProvider, Mnemonic, WebSocketProvider, Wallet, formatUnits, isAddress, parseEther } from 'ethers';
+import { Contract, HDNodeWallet, JsonRpcProvider, Mnemonic, WebSocketProvider, Wallet, formatUnits, getBytes, isAddress, parseEther } from 'ethers';
 import { NET } from './theme';
 
 export const provider = new JsonRpcProvider(NET.rpc);
