@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { C, NET } from './theme';
 import * as X from './chain';
+import DappBrowser from './DappBrowser';
 
 const auth = async (why: string) => (!(await LA.isEnrolledAsync()) ? true : (await LA.authenticateAsync({ promptMessage: why })).success);
 const Btn = ({ t, onPress, ghost, off }: any) => (
@@ -100,14 +101,14 @@ function Main({ phrase, wiped }: any) {
       {!d.h?.length && <Text style={s.sub}>No transactions yet. Pull down to refresh.</Text>}
     </>,
     tokens: <Tokens list={d.t} me={me} reload={load} />,
-    explore: <Explore />,
+    apps: <DappBrowser phrase={phrase} me={me} />,
     settings: <Settings me={me} phrase={phrase} wiped={wiped} />,
   };
   return (
     <SafeAreaView style={s.root}>
       <ScrollView contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={busy} onRefresh={load} tintColor={C.accent} />}>{body[tab]}</ScrollView>
-      <View style={s.tabs}>{['home', 'tokens', 'explore', 'settings'].map((t) => (
-        <Pressable key={t} onPress={() => setTab(t)} style={{ flex: 1, padding: 14 }}><Text style={[s.tab, tab === t && { color: C.accent }]}>{t[0].toUpperCase() + t.slice(1)}</Text></Pressable>))}</View>
+      <View style={s.tabs}>{['home', 'tokens', 'apps', 'settings'].map((t) => (
+        <Pressable key={t} onPress={() => setTab(t)} style={{ flex: 1, padding: 14 }}><Text style={[s.tab, tab === t && { color: C.accent }]}>{t === 'apps' ? 'App' : t[0].toUpperCase() + t.slice(1)}</Text></Pressable>))}</View>
       <Modal visible={modal === 'send'} animationType="slide"><Send phrase={phrase} close={() => { setModal(''); load(); }} /></Modal>
       <Modal visible={modal === 'recv'} animationType="slide"><Receive me={me} close={() => setModal('')} /></Modal>
     </SafeAreaView>);
