@@ -610,3 +610,30 @@ body{color:var(--doto-text)}
  .agent-welcome-card{padding:11px}
  .reference-bottom-nav{height:65px}
 }
+
+
+/* Pixel-style English numerals throughout the wallet */
+:root{font-family:'Pixelify Sans',sans-serif;font-variant-numeric:tabular-nums}
+.dashboard-shell,.dashboard-shell *{font-variant-numeric:tabular-nums}
+.blue-balance-value,.blue-balance-value small,
+.reference-asset-balance,.reference-asset-balance *,
+.activity-amount,.activity-main small,
+.market-data-grid strong,.market-mover-card b,
+.market-token-tile small,.token-balance-price,
+.token-balance-price *,.address-value,.receive-address,
+.chain-activity-row,.contract-row-info small,
+.network-chip,.settings-address p,
+input,textarea,.field,.field-label{
+  font-family:'Pixelify Sans',monospace!important;
+  font-variant-numeric:tabular-nums;
+}
+.blue-balance-value,.reference-asset-balance,.activity-amount,
+.market-data-grid strong,.market-mover-card b,.market-token-tile small,
+.token-balance-price,.address-value,.receive-address,
+.activity-main small,.contract-row-info small,.settings-address p{
+  direction:ltr;
+  unicode-bidi:plaintext;
+}
+.blue-balance-value{letter-spacing:.15px}
+.reference-asset-balance,.token-balance-price{align-items:flex-end}
+.market-mover-card b,.market-token-tile small{letter-spacing:.1px}
