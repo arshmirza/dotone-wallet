@@ -667,7 +667,7 @@ export default function App() {
             <button className="text-button" onClick={() => { setScreen(storedExists ? 'unlock' : 'home'); setPhraseInput(''); setPassword(''); setConfirmPassword('') }}>Back</button>
           </> : <>
             <section className="welcome-screen" dir="rtl">
-              <div className="welcome-emblem"><div className="welcome-emblem-glow"/><Gem size={106} strokeWidth={1.15}/><span className="welcome-emblem-mark">.1.1</span></div>
+              <div className="welcome-emblem"><img className="dotone-brand-logo" src="/dotone-wallet/dotone-logo.png" alt="DotOne logo"/></div>
               <p className="welcome-kicker">DOTONE · WEB3 WALLET</p>
               <h1 className="welcome-title">DotOne Wallet</h1>
               <p className="welcome-description">دارایی‌های دیجیتال خود را با کنترل کامل و امنیت بیشتر مدیریت کنید.</p>
@@ -692,7 +692,7 @@ export default function App() {
           <button className={activeTab === 'market' ? 'active' : ''} onClick={() => setActiveTab('market')}>Market</button>
           <button className={activeTab === 'agent' ? 'active' : ''} onClick={() => setActiveTab('agent')}>Agent</button>
         </div>
-        <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings">D</button>
+        <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings"><img src="/dotone-wallet/dotone-logo.png" alt="DotOne"/></button>
       </header>
       <section className="wallet-content dashboard-content reference-content">
         {activeTab === 'wallet' && <>
@@ -700,7 +700,7 @@ export default function App() {
             <div className="blue-card-top"><span>موجودی کیف پول</span><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div>
             <div className="blue-balance-value">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••••••'} <small>DOTO</small></div>
             <div className="blue-balance-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
-            <div className="blue-card-brand">DotOne Wallet <span>.1.1</span></div>
+            <div className="blue-card-brand"><img src="/dotone-wallet/dotone-logo.png" alt="DotOne"/> DotOne Wallet</div>
             <button className="card-refresh" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={17}/></button>
           </section>
           <section className="reference-actions" dir="ltr">
