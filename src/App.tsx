@@ -704,10 +704,10 @@ export default function App() {
             <button className="card-refresh" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={17}/></button>
           </section>
           <section className="reference-actions" dir="ltr">
-            <button onClick={() => setActiveTab('receive')}><span><ArrowDownLeft size={27}/></span><strong>Receive</strong></button>
-            <button onClick={() => setActiveTab('send')}><span><ArrowUpRight size={27}/></span><strong>Send</strong></button>
-            <button onClick={() => setActiveTab('tokens')}><span><Gem size={25}/></span><strong>Tokens</strong></button>
-            <button onClick={() => setActiveTab('explorer')}><span><Activity size={25}/></span><strong>Explorer</strong></button>
+            <button onClick={() => setActiveTab('receive')}><span><ArrowDownLeft size={25}/></span><strong>Fund</strong></button>
+            <button onClick={() => setActiveTab('send')}><span><ArrowUpRight size={25}/></span><strong>Send</strong></button>
+            <button onClick={() => setActiveTab('market')}><span><Activity size={24}/></span><strong>Trade</strong></button>
+            <button onClick={() => setActiveTab('tokens')}><span><Gem size={24}/></span><strong>Assets</strong></button>
           </section>
           <section className="reference-assets" dir="rtl">
             <div className="reference-section-title"><h2>دارایی‌ها</h2><span>Assets</span></div>
@@ -745,16 +745,27 @@ export default function App() {
             <p className="contract-footnote">این بررسی فقط وجود کد قرارداد را تأیید می‌کند؛ هنوز به معنی فعال بودن Swap یا تأیید امنیت قرارداد نیست.</p>
           </section>
           <div className="market-unavailable"><Gem size={24}/><strong>{nativePrice === null ? 'قیمت DOTO در دسترس نیست' : `1 DOTO ≈ ${nativePrice.toLocaleString(undefined,{maximumFractionDigits:8})} WUSDT`}</strong><p>{nativePrice === null ? 'استخر فعال WUSDT در DEX پیدا نشد یا داده قیمت قابل تأیید نبود.' : 'قیمت محاسبه‌شده از استخر V3 شبکه DotOne است؛ به‌روزرسانی با بلاک جدید و کش ۱۰ ثانیه‌ای.'}</p>{balance !== null && nativePrice !== null && <small>ارزش موجودی شما: {(Number(balance) * nativePrice).toLocaleString(undefined,{maximumFractionDigits:4})} WUSDT</small>}</div>
+          <section className="market-content-section">
+            <div className="market-section-heading"><div><h2>Today's Movers</h2><small>تغییرات بازار شبکه</small></div><span className="market-live-dot">● Live</span></div>
+            <div className="market-mover-grid">
+              <article className="market-mover-card"><span className="mover-icon">D</span><strong>DOTO</strong><small>Native asset</small><b>{nativePrice === null ? '—' : `${nativePrice.toLocaleString(undefined,{maximumFractionDigits:8})} WUSDT`}</b></article>
+              <article className="market-mover-card"><span className="mover-icon">₮</span><strong>WUSDT</strong><small>Quote asset</small><b>قیمت مرجع در انتظار تأیید</b></article>
+            </div>
+          </section>
+          <section className="market-content-section">
+            <div className="market-section-heading"><div><h2>Popular Tokens</h2><small>دارایی‌های قابل مشاهده در کیف پول</small></div><button onClick={() => setActiveTab('tokens')}>See all</button></div>
+            <div className="market-token-grid">
+              <button className="market-token-tile" onClick={() => setActiveTab('tokens')}><span className="token-mark">D</span><strong>DOTO</strong><small>{nativePrice === null ? 'Price unavailable' : `${nativePrice.toLocaleString(undefined,{maximumFractionDigits:6})} WUSDT`}</small></button>
+              {tokenAssets.slice(0,7).map(token => <button className="market-token-tile" key={token.address} onClick={() => setActiveTab('tokens')}><span className="token-mark">{token.symbol.slice(0,1)}</span><strong>{token.symbol}</strong><small>{token.priceWusdt == null ? 'Price unavailable' : `${token.priceWusdt.toLocaleString(undefined,{maximumFractionDigits:6})} WUSDT`}</small></button>)}
+            </div>
+          </section>
           <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
         </section>}
         {activeTab === 'agent' && <section className="dashboard-tab-page agent-page" dir="rtl">
           <p className="eyebrow">DOTONE SMART ASSISTANT</p><h1>Agent</h1>
-          <div className="agent-orb"><span>.1.1</span></div>
-          <h2>دستیار هوشمند DotOne</h2>
-          <p className="muted">برای بررسی دارایی‌ها، توضیح تراکنش‌ها و راهنمایی در استفاده از کیف پول طراحی شده است.</p>
-          <div className="agent-status"><span className="status-dot"/> سرویس هوش مصنوعی هنوز متصل نشده</div>
-          <div className="agent-suggestion"><strong>چه کارهایی در نظر داریم؟</strong><p>توضیح وضعیت شبکه، راهنمایی درباره امنیت کیف پول و کمک به درک تراکنش‌ها؛ هر اقدام مالی در آینده فقط پس از بررسی و تأیید مستقیم شما انجام می‌شود.</p></div>
-          <p className="dashboard-disclaimer">Agent فعلاً فقط صفحه معرفی است و هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p>
+          <section className="agent-welcome-card"><div className="agent-orb"><span>.1.1</span></div><div><h2>Good evening</h2><p>دستیار هوشمند کیف پول DotOne</p></div><span className="agent-status-pill">Preview</span></section>
+          <section className="agent-feed-section"><div className="agent-feed-heading"><h2>News</h2><small>آخرین رویدادهای شبکه</small></div><article className="agent-feed-card"><span className="feed-icon">✦</span><div><strong>DotOne updates</strong><p>خبر یا اطلاعیه تأییدشده‌ای در این بخش منتشر نشده است.</p><small>Network feed · Not connected</small></div></article><article className="agent-feed-card"><span className="feed-icon">↗</span><div><strong>Market insights</strong><p>تحلیل بازار پس از اتصال منبع داده معتبر نمایش داده می‌شود.</p><small>Market data · Pending</small></div></article></section>
+          <section className="agent-suggestion"><strong>Ask your wallet</strong><p>در نسخه فعلی، Agent فقط پیش‌نمایش رابط است و هنوز به سرویس هوش مصنوعی متصل نیست. هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p></section>
         </section>}
         {activeTab === 'receive' && <section className="dashboard-tab-page receive-page" dir="rtl">
           <p className="eyebrow">RECEIVE ASSETS</p><h1>دریافت دارایی</h1>
