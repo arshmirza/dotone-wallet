@@ -94,7 +94,7 @@ function Main({ phrase, wiped }: any) {
     home: <>
       <Text style={s.sub}>Balance</Text>
       <Text style={s.big}>{d.b !== undefined ? X.fmt(d.b) : '…'} {NET.symbol}</Text>
-      <Text style={s.sub}>{d.p !== undefined && d.p !== null && d.b !== undefined ? `≈ ${(Number(X.fmt(d.b))*d.p).toLocaleString(undefined,{maximumFractionDigits:4})} · 1 ${NET.symbol} = ${d.p.toLocaleString(undefined,{maximumFractionDigits:8})}` : 'WUSDT pool price unavailable'}</Text>
+      <Text style={s.sub}>{d.p !== undefined && d.p !== null && d.b !== undefined ? `≈ ${(Number(X.fmt(d.b).replace(/,/g,''))*d.p).toLocaleString(undefined,{maximumFractionDigits:4})} WUSDT · 1 ${NET.symbol} = ${d.p.toLocaleString(undefined,{maximumFractionDigits:8})} WUSDT` : 'WUSDT pool price unavailable'}</Text>
       {d.err ? <Text style={{ color: C.err }}>{d.err}</Text> : null}
       <View style={s.row}><Btn t="Send" onPress={() => setModal('send')} /><Btn ghost t="Receive" onPress={() => setModal('recv')} /></View>
       <Text style={s.h2}>Activity</Text>
@@ -146,7 +146,7 @@ function Receive({ me, close }: any) {
 function Tokens({ list, reload }: any) {
   const [a, setA] = useState('');
   return <><Text style={s.h2}>Tokens</Text>
-    {(list || []).map((t: any) => <View key={t.a} style={s.item}><View style={{ flex: 1 }}><Text style={s.t}>{t.n}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={s.t}>{t.v} {t.s}</Text><Text style={s.sub}>{t.price !== null && t.price !== undefined ? `≈ ${(Number(t.v.replace(/,/g,''))*t.price).toLocaleString(undefined,{maximumFractionDigits:4})} · ${t.price.toLocaleString(undefined,{maximumFractionDigits:8})}/token` : 'Price unavailable'}</Text></View></View>)}
+    {(list || []).map((t: any) => <View key={t.a} style={s.item}><View style={{ flex: 1 }}><Text style={s.t}>{t.n}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={s.t}>{t.v} {t.s}</Text><Text style={s.sub}>{t.price !== null && t.price !== undefined ? `≈ ${(Number(t.v.replace(/,/g,''))*t.price).toLocaleString(undefined,{maximumFractionDigits:4})} WUSDT · ${t.price.toLocaleString(undefined,{maximumFractionDigits:8})} WUSDT/token` : 'Price unavailable'}</Text></View></View>)}
     {!list?.length && <Text style={s.sub}>No tokens yet. Add a token by its contract address.</Text>}
     <In placeholder="Token contract address (0x…)" value={a} onChangeText={setA} />
     <Btn ghost t="Add token" onPress={async () => { try { await X.addToken(a.trim()); setA(''); reload(); } catch (e: any) { Alert.alert('Could not add token', e.shortMessage || e.message); } }} /></>;
