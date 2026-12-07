@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
