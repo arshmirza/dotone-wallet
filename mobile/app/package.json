@@ -20,7 +20,8 @@
     "react-native-qrcode-svg": "^6.3.0",
     "react-native-get-random-values": "~1.11.0",
     "ethers": "^6.13.4",
-    "expo-crypto": "~14.0.2"
+    "expo-crypto": "~14.0.2",
+    "react-native-webview": "13.12.5"
   },
   "devDependencies": {
     "typescript": "~5.3.3",
