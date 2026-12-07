@@ -130,3 +130,46 @@ export async function dappRpc(method: string, params: any[] = []) {
   if (!allowed.has(method)) throw new Error('RPC method is not allowed');
   return provider.send(method, params);
 }
+
+const V3_FACTORY = '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e';
+const WRAPPED_DOTO = '0x044b2ED77214aeA517e811f5c80980511F8ff326';
+export const WUSDT_ADDRESS = '0x9c4229D652f0D0D7CaDc11554aBFFA8C840798d8';
+const FACTORY_ABI = ['function getPool(address tokenA,address tokenB,uint24 fee) view returns (address)'];
+const POOL_ABI = ['function token0() view returns (address)','function token1() view returns (address)','function slot0() view returns (uint160 sqrtPriceX96,int24 tick,uint16 observationIndex,uint16 observationCardinality,uint16 observationCardinalityNext,uint8 feeProtocol,bool unlocked)','function liquidity() view returns (uint128)'];
+const priceCache = new Map<string,{at:number;value:number|null}>();
+export async function priceInWUSDT(tokenAddress: string) {
+  const token = tokenAddress.toLowerCase();
+  const cached = priceCache.get(token);
+  if (cached && Date.now()-cached.at < 10000) return cached.value;
+  await assertNetwork();
+  const base = token === 'native' ? WRAPPED_DOTO : tokenAddress;
+  const [baseDecimals, quoteDecimals] = await Promise.all([
+    new Contract(base, ABI, provider).decimals(),
+    new Contract(WUSDT_ADDRESS, ABI, provider).decimals()
+  ]);
+  const factory = new Contract(V3_FACTORY, FACTORY_ABI, provider);
+  let best: {price:number; liquidity:bigint} | null = null;
+  for (const fee of [500, 3000, 10000]) {
+    try {
+      const poolAddress = await factory.getPool(base, WUSDT_ADDRESS, fee);
+      if (!poolAddress || poolAddress === '0x0000000000000000000000000000000000000000') continue;
+      const pool = new Contract(poolAddress, POOL_ABI, provider);
+      const [token0, token1, slot, liquidity] = await Promise.all([pool.token0(), pool.token1(), pool.slot0(), pool.liquidity()]);
+      if (liquidity === 0n) continue;
+      const sqrt = BigInt(slot.sqrtPriceX96);
+      const q192 = 1n << 192n;
+      const scale = 10n ** 18n;
+      let scaled: bigint;
+      if (token0.toLowerCase() === base.toLowerCase() && token1.toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+        scaled = (sqrt*sqrt * (10n ** BigInt(Number(baseDecimals))) * scale) / (q192 * (10n ** BigInt(Number(quoteDecimals))));
+      } else if (token1.toLowerCase() === base.toLowerCase() && token0.toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+        scaled = (q192 * (10n ** BigInt(Number(quoteDecimals))) * scale) / (sqrt*sqrt * (10n ** BigInt(Number(baseDecimals))));
+      } else continue;
+      const price = Number(scaled) / 1e18;
+      if (Number.isFinite(price) && price > 0 && (!best || liquidity > best.liquidity)) best = {price,liquidity};
+    } catch {}
+  }
+  const value = best?.price ?? null;
+  priceCache.set(token,{at:Date.now(),value});
+  return value;
+}
