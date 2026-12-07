@@ -7,8 +7,15 @@ const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
 const RPC_URL = 'https://rpc.dotone.online'
 const EXPLORER_API = 'https://dotscan.one/api'
-const WS_URL = 'wss://rpc.dotone.online/ws'
+const WS_URL = 'wss://ws.dotone.online'
 const CHAIN_ID = 505
+const V3_FACTORY_ADDRESS = '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e'
+const V3_WRAPPED_DOTO = '0x044b2ED77214aeA517e811f5c80980511F8ff326'
+const WUSDT_ADDRESS = '0x9c4229D652f0D0D7CaDc11554aBFFA8C840798d8'
+const V3_FACTORY_ABI = ['function getPool(address,address,uint24) view returns (address)']
+const V3_POOL_ABI = ['function token0() view returns (address)','function token1() view returns (address)','function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)','function liquidity() view returns (uint128)']
+const PRICE_CACHE_MS = 10000
+const priceCache = new Map<string,{ at:number; price:number|null }>()
 const DEX_CONTRACTS = [
   { id: 'v2Factory', name: 'Swap V2 Factory', address: '0xd728243a996c615a44eedcd40ae311083b9b9279' },
   { id: 'v2Router', name: 'Swap V2 Router', address: '0x63b76b550ff13b8b681e65c1c5ec7d4cf30143f7' },
@@ -22,7 +29,7 @@ const AUTO_LOCK_MS = 5 * 60 * 1000
 const TOKEN_STORAGE_KEY = 'dotone.wallet.tokens.v1'
 const ACTIVITY_STORAGE_KEY = 'dotone.wallet.activity.v1'
 const TOKEN_ABI = ['function balanceOf(address) view returns (uint256)','function decimals() view returns (uint8)','function symbol() view returns (string)','function name() view returns (string)']
-type TokenAsset = { address: string; name: string; symbol: string; decimals: number; balance: string }
+type TokenAsset = { address: string; name: string; symbol: string; decimals: number; balance: string; priceWusdt?: number | null }
 type WalletActivity = { hash: string; from: string; to: string; value: string; timestamp: number; out: boolean; status: 'pending' | 'confirmed' | 'failed'; blockNumber?: string }
 
 type StoredWallet = { version: 1; salt: string; iv: string; ciphertext: string }
@@ -82,6 +89,47 @@ async function decryptPinWallet(record: StoredPinWallet, pin: string): Promise<W
   if (!parsed.privateKey || getAddress(parsed.address) !== new EthersWallet(parsed.privateKey).address) throw new Error('Wallet data validation failed')
   return parsed
 }
+async function getPriceInWusdt(tokenAddress: string) {
+  const cacheKey = tokenAddress.toLowerCase()
+  const cached = priceCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < PRICE_CACHE_MS) return cached.price
+  const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+  try {
+    const network = await provider.getNetwork()
+    if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+    const quote = new Contract(WUSDT_ADDRESS, TOKEN_ABI, provider)
+    const [quoteCode, quoteSymbol, quoteDecimals] = await Promise.all([provider.getCode(WUSDT_ADDRESS), quote.symbol(), quote.decimals()])
+    if (quoteCode === '0x' || String(quoteSymbol).toUpperCase() !== 'WUSDT') throw new Error('WUSDT contract verification failed')
+    const baseAddress = tokenAddress.toLowerCase() === 'native' ? V3_WRAPPED_DOTO : tokenAddress
+    const base = new Contract(baseAddress, TOKEN_ABI, provider)
+    const [baseCode, baseDecimals] = await Promise.all([provider.getCode(baseAddress), base.decimals()])
+    if (baseCode === '0x') throw new Error('Token contract not found')
+    const factory = new Contract(V3_FACTORY_ADDRESS, V3_FACTORY_ABI, provider)
+    let best: { price: number; liquidity: bigint } | null = null
+    for (const fee of [500, 3000, 10000]) {
+      try {
+        const poolAddress = await factory.getPool(baseAddress, WUSDT_ADDRESS, fee)
+        if (!poolAddress || poolAddress === '0x0000000000000000000000000000000000000000') continue
+        const pool = new Contract(poolAddress, V3_POOL_ABI, provider)
+        const [token0, token1, slot, liquidity] = await Promise.all([pool.token0(), pool.token1(), pool.slot0(), pool.liquidity()])
+        if (BigInt(liquidity) <= 0n) continue
+        const sqrtRatio = Number(slot[0]) / (2 ** 96)
+        const rawRatio = sqrtRatio * sqrtRatio
+        let price = 0
+        if (String(token0).toLowerCase() === baseAddress.toLowerCase() && String(token1).toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+          price = rawRatio * (10 ** Number(baseDecimals)) / (10 ** Number(quoteDecimals))
+        } else if (String(token1).toLowerCase() === baseAddress.toLowerCase() && String(token0).toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+          price = (1 / rawRatio) * (10 ** Number(baseDecimals)) / (10 ** Number(quoteDecimals))
+        }
+        if (Number.isFinite(price) && price > 0 && (!best || BigInt(liquidity) > best.liquidity)) best = { price, liquidity: BigInt(liquidity) }
+      } catch { /* No pool at this fee tier */ }
+    }
+    const price = best?.price ?? null
+    priceCache.set(cacheKey, { at: Date.now(), price })
+    return price
+  } finally { await provider.destroy() }
+}
+
 function readStoredPinWallet(): StoredPinWallet | null { try { const raw = localStorage.getItem(PIN_STORAGE_KEY); return raw ? JSON.parse(raw) as StoredPinWallet : null } catch { return null } }
 
 function readStoredWallet(): StoredWallet | null {
@@ -115,6 +163,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [balance, setBalance] = useState<string | null>(null)
+  const [nativePrice, setNativePrice] = useState<number | null>(null)
   const [balanceStatus, setBalanceStatus] = useState('Balance has not been checked.')
   const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [dexChecks, setDexChecks] = useState<Record<string, 'checking' | 'verified' | 'missing' | 'error'>>(() => Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'checking'])))
@@ -312,6 +361,7 @@ export default function App() {
       const amount = await provider.getBalance(wallet.address)
       setBalance(formatEther(amount))
       setBalanceStatus('Live balance · DotOne Mainnet')
+      void getPriceInWusdt('native').then(setNativePrice).catch(() => setNativePrice(null))
     } catch {
       setBalance(null)
       setBalanceStatus('Balance could not be loaded. Try again later.')
@@ -334,7 +384,8 @@ export default function App() {
         try {
           const token = new Contract(address, TOKEN_ABI, provider!)
           const [name, symbol, decimals, raw] = await Promise.all([token.name(), token.symbol(), token.decimals(), token.balanceOf(wallet.address)])
-          return { address, name: String(name), symbol: String(symbol), decimals: Number(decimals), balance: formatUnits(raw, Number(decimals)) } as TokenAsset
+          const priceWusdt = await getPriceInWusdt(address).catch(() => null)
+          return { address, name: String(name), symbol: String(symbol), decimals: Number(decimals), balance: formatUnits(raw, Number(decimals)), priceWusdt } as TokenAsset
         } catch { return null }
       }))
       const valid = items.filter((item): item is TokenAsset => item !== null)
@@ -480,8 +531,12 @@ export default function App() {
     if (!wallet) return
     let active = true
     let socket: WebSocketProvider | undefined
+    let lastLiveRefresh = 0
     const onBlock = () => {
       if (!active) return
+      const now = Date.now()
+      if (now - lastLiveRefresh < 10000) return
+      lastLiveRefresh = now
       void checkBalance()
       void loadTokenBalances()
     }
