@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { C, NET } from './theme';
@@ -12,7 +12,10 @@ const BRIDGE = `
   function request(method, params) {
     return new Promise((resolve, reject) => {
       const id = nextId++;
-      pending.set(id, { resolve, reject });
+      pending.set(id, { resolve: value => {
+        if (method === 'eth_requestAccounts' && Array.isArray(value)) provider.selectedAddress = value[0] || null;
+        resolve(value);
+      }, reject });
       window.ReactNativeWebView.postMessage(JSON.stringify({ id, method, params: params || [] }));
     });
   }
@@ -143,7 +146,7 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
       onShouldStartLoadWithRequest={(req: any) => req.url === 'about:blank' || req.url.startsWith('https://')}
       onError={() => { setLoading(false); setError('Could not load this page. Check your connection.'); }}
       style={b.web} />
-    <View style={b.footer}><Text style={b.footerText}>DotOne · Chain ID 505</Text><Text style={b.footerAddress}>{me.slice(0, 8)}…{me.slice(-6)}</Text><Pressable onPress={() => { setConnected(false); setError('Wallet disconnected from the current DApp.'); }}><Text style={b.disconnect}>Disconnect</Text></Pressable></View>
+    <View style={b.footer}><Text style={b.footerText}>DotOne · Chain ID 505</Text><Text style={b.footerAddress}>{me.slice(0, 8)}…{me.slice(-6)}</Text><Pressable onPress={() => { setConnected(false); web.current?.injectJavaScript("window.ethereum && (window.ethereum.selectedAddress = null); window.__dotoneEmit && window.__dotoneEmit('accountsChanged', []); true;"); setError('Wallet disconnected from the current DApp.'); }}><Text style={b.disconnect}>Disconnect</Text></Pressable></View>
   </View>;
 }
 
