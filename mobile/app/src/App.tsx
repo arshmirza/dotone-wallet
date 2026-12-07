@@ -93,7 +93,7 @@ function Main({ phrase, wiped }: any) {
     home: <>
       <Text style={s.sub}>Balance</Text>
       <Text style={s.big}>{d.b !== undefined ? X.fmt(d.b) : '…'} {NET.symbol}</Text>
-      <Text style={s.sub}>{d.p !== undefined && d.p !== null && d.b !== undefined ? `≈ ${(Number(X.fmt(d.b))*d.p).toLocaleString(undefined,{maximumFractionDigits:4})} · 1 ${NET.symbol} = ${d.p.toLocaleString(undefined,{maximumFractionDigits:8})}` : 'Price unavailable · WUSDT pool not verified'}</Text>
+      <Text style={s.sub}>{d.p !== undefined && d.p !== null && d.b !== undefined ? `≈ ${(Number(X.fmt(d.b))*d.p).toLocaleString(undefined,{maximumFractionDigits:4})} · 1 ${NET.symbol} = ${d.p.toLocaleString(undefined,{maximumFractionDigits:8})}` : 'WUSDT pool price unavailable'}</Text>
       {d.err ? <Text style={{ color: C.err }}>{d.err}</Text> : null}
       <View style={s.row}><Btn t="Send" onPress={() => setModal('send')} /><Btn ghost t="Receive" onPress={() => setModal('recv')} /></View>
       <Text style={s.h2}>Activity</Text>
