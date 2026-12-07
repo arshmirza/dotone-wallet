@@ -100,3 +100,26 @@ export function watch(cb: () => void) {
   try { p = new WebSocketProvider(NET.ws); p.on('block', cb); } catch {}
   return () => { try { p?.destroy(); } catch {} };
 }
+
+
+export async function dappSignMessage(phrase: string, message: string) {
+  const signer = HDNodeWallet.fromPhrase(phrase);
+  return signer.signMessage(message.startsWith('0x') ? getBytes(message) : message);
+}
+export async function dappSignTypedData(phrase: string, payload: string) {
+  const signer = HDNodeWallet.fromPhrase(phrase);
+  const data = JSON.parse(payload);
+  const { EIP712Domain: _domain, ...types } = data.types || {};
+  return signer.signTypedData(data.domain || {}, types, data.message || {});
+}
+export async function dappSendTransaction(phrase: string, tx: any) {
+  await assertNetwork();
+  const signer = HDNodeWallet.fromPhrase(phrase).connect(provider);
+  if (tx.from && tx.from.toLowerCase() !== signer.address.toLowerCase()) throw new Error('DApp requested a different sender address');
+  if (tx.chainId && Number(BigInt(tx.chainId)) !== NET.chainId) throw new Error('Wrong chain requested by DApp');
+  const request: any = { to: tx.to, data: tx.data, value: tx.value ? BigInt(tx.value) : 0n };
+  for (const key of ['gasLimit', 'gas', 'nonce', 'gasPrice', 'maxFeePerGas', 'maxPriorityFeePerGas']) {
+    if (tx[key] != null) request[key === 'gas' ? 'gasLimit' : key] = BigInt(tx[key]);
+  }
+  return signer.sendTransaction(request);
+}
