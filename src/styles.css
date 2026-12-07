@@ -473,3 +473,5 @@ body{color:var(--doto-text)}
 .explorer-result-row>span{flex:0 0 105px;color:var(--doto-sub);font-size:11px}
 .explorer-result-row>strong{min-width:0;color:var(--doto-text);font:11px/1.7 monospace;overflow-wrap:anywhere;text-align:left;direction:ltr}
 @media(max-width:420px){.chain-activity-row{gap:8px;padding:11px}.activity-amount{font-size:10px}.explorer-result-row>span{flex-basis:85px}}
+
+.token-balance-price{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}.token-balance-price small{font-size:10px;color:#91b6a3;text-align:left;direction:ltr;max-width:100%;overflow-wrap:anywhere}
