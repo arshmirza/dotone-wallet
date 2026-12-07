@@ -695,27 +695,33 @@ input,textarea,.field,.field-label{
 .blue-card-brand img{width:22px;height:22px;object-fit:cover;border-radius:50%;background:#fff}
 
 
-/* Gyroscope-driven balance card motion */
+/* Gyroscope lighting only: the balance card itself never tilts */
 .blue-balance-card{
-  transform-style:preserve-3d;
-  transform-origin:center;
-  transition:transform 180ms ease-out,box-shadow 220ms ease-out;
-  will-change:transform;
+  transform:none!important;
+  transform-style:flat;
+  transition:box-shadow 240ms ease-out;
 }
 .blue-balance-card.gyro-active{
-  box-shadow:0 22px 48px #0007,inset 0 1px 0 #ffffff75,0 0 28px #9bff3530;
+  box-shadow:0 14px 34px #0005,0 0 22px #9bff3520;
 }
 .blue-balance-card.gyro-active:before{
-  inset:-65% -15% -65% -15%;
+  inset:0;
   border:0;
-  border-radius:50%;
-  transform:translate3d(calc((var(--gyro-x,50%) - 50%) * .45),calc((var(--gyro-y,50%) - 50%) * .35),18px);
-  background:radial-gradient(ellipse at var(--gyro-x,50%) var(--gyro-y,50%),#ffffff50 0%,#9bff3520 20%,transparent 58%);
-  opacity:.95;
+  border-radius:inherit;
+  transform:none;
+  background:radial-gradient(ellipse 58% 72% at var(--gyro-x,50%) var(--gyro-y,50%),#ffffff55 0%,#caff8c2c 24%,#9bff3510 48%,transparent 76%);
+  opacity:1;
+  transition:background-position 90ms linear,opacity 180ms ease;
+  pointer-events:none;
 }
 .blue-balance-card.gyro-active:after{
-  transform:translate3d(calc((var(--gyro-x,50%) - 50%) * -.25),calc((var(--gyro-y,50%) - 50%) * -.2),12px) rotate(18deg);
-  border-color:#ffffff32;
+  inset:0;
+  border:0;
+  border-radius:inherit;
+  transform:none;
+  background:linear-gradient(115deg,transparent 25%,#ffffff18 48%,transparent 70%);
+  opacity:calc(.12 + abs(var(--gyro-x,50%) - 50%) * .004);
+  pointer-events:none;
 }
 .blue-card-controls{display:flex;align-items:center;gap:7px;position:relative;z-index:3}
 .gyro-toggle{
@@ -724,8 +730,8 @@ input,textarea,.field,.field-label{
 }
 .gyro-toggle.active{background:#9bff3530;border-color:#c5ff72;color:#eaffcb;box-shadow:0 0 14px #9bff3540}
 @media(hover:hover) and (pointer:fine){
-  .blue-balance-card:not(.gyro-active):hover{transform:perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-2px)}
+  .blue-balance-card:not(.gyro-active):hover{transform:none!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .blue-balance-card{transition:none;will-change:auto}
+  .blue-balance-card{transition:none}
 }
