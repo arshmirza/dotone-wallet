@@ -733,7 +733,7 @@ export default function App() {
       </header>
       <section className="wallet-content dashboard-content reference-content">
         {activeTab === 'wallet' && <>
-          <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" style={{ '--gyro-x': `${50 + gyroTilt.x * 30}%`, '--gyro-y': `${50 + gyroTilt.y * 30}%` } as CSSProperties}>
+          <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" style={{ '--gyro-x': `${50 + gyroTilt.x * 30}%`, '--gyro-y': `${50 + gyroTilt.y * 30}%`, '--gyro-shadow-x': `${gyroTilt.x * 7}px`, '--gyro-shadow-y': `${gyroTilt.y * 7}px` } as CSSProperties}>
             <div className="blue-card-top"><span>موجودی کیف پول</span><div className="blue-card-controls"><button className={gyroEnabled ? 'gyro-toggle active' : 'gyro-toggle'} onClick={() => gyroEnabled ? setGyroEnabled(false) : void enableGyroscope()} aria-label={gyroEnabled ? 'Disable motion effect' : 'Enable motion effect'} title="افکت ژیروسکوپ">{gyroEnabled ? '3D ON' : '3D'}</button><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div></div>
             <div className="blue-balance-value">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••••••'} <small>DOTO</small></div>
             <div className="blue-balance-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
