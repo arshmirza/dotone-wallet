@@ -693,3 +693,39 @@ input,textarea,.field,.field-label{
 .profile-orb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .blue-card-brand{display:flex;align-items:center;gap:7px}
 .blue-card-brand img{width:22px;height:22px;object-fit:cover;border-radius:50%;background:#fff}
+
+
+/* Gyroscope-driven balance card motion */
+.blue-balance-card{
+  transform-style:preserve-3d;
+  transform-origin:center;
+  transition:transform 180ms ease-out,box-shadow 220ms ease-out;
+  will-change:transform;
+}
+.blue-balance-card.gyro-active{
+  box-shadow:0 22px 48px #0007,inset 0 1px 0 #ffffff75,0 0 28px #9bff3530;
+}
+.blue-balance-card.gyro-active:before{
+  inset:-65% -15% -65% -15%;
+  border:0;
+  border-radius:50%;
+  transform:translate3d(calc((var(--gyro-x,50%) - 50%) * .45),calc((var(--gyro-y,50%) - 50%) * .35),18px);
+  background:radial-gradient(ellipse at var(--gyro-x,50%) var(--gyro-y,50%),#ffffff50 0%,#9bff3520 20%,transparent 58%);
+  opacity:.95;
+}
+.blue-balance-card.gyro-active:after{
+  transform:translate3d(calc((var(--gyro-x,50%) - 50%) * -.25),calc((var(--gyro-y,50%) - 50%) * -.2),12px) rotate(18deg);
+  border-color:#ffffff32;
+}
+.blue-card-controls{display:flex;align-items:center;gap:7px;position:relative;z-index:3}
+.gyro-toggle{
+  min-width:43px;height:30px;padding:0 9px;border:1px solid #ffffff55;border-radius:999px;
+  background:#ffffff18;color:#fff;font:700 10px 'Pixelify Sans',monospace;letter-spacing:.3px;
+}
+.gyro-toggle.active{background:#9bff3530;border-color:#c5ff72;color:#eaffcb;box-shadow:0 0 14px #9bff3540}
+@media(hover:hover) and (pointer:fine){
+  .blue-balance-card:not(.gyro-active):hover{transform:perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .blue-balance-card{transition:none;will-change:auto}
+}
