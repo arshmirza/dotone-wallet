@@ -758,3 +758,59 @@ input,textarea,.field,.field-label{
 .portfolio-total small{color:var(--sub,#9eafa1);font-size:11px}
 .blue-balance-card{cursor:pointer}
 @media(max-width:420px){.settings-menu-grid{gap:8px}.settings-menu-item{min-height:78px;padding:12px 32px 12px 10px}.settings-menu-item strong{font-size:12px}.settings-menu-item small{font-size:10px}}
+
+
+/* MyTonWallet-inspired readable typography and aggregate portfolio value */
+.dashboard-shell,
+.dashboard-shell button,
+.dashboard-shell input,
+.dashboard-shell textarea,
+.dashboard-shell p,
+.dashboard-shell h1,
+.dashboard-shell h2,
+.dashboard-shell h3,
+.dashboard-shell label,
+.dashboard-shell nav,
+.dashboard-shell strong,
+.dashboard-shell small,
+.dashboard-shell span,
+.dashboard-shell a{
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-variant-numeric:tabular-nums lining-nums;
+  letter-spacing:normal;
+}
+.dashboard-shell .blue-balance-value,
+.dashboard-shell .blue-balance-value small,
+.dashboard-shell .reference-asset-balance,
+.dashboard-shell .reference-asset-balance strong,
+.dashboard-shell .reference-asset-balance small,
+.dashboard-shell .activity-amount,
+.dashboard-shell .token-balance-price,
+.dashboard-shell .token-balance-price strong,
+.dashboard-shell .token-balance-price small{
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-variant-numeric:tabular-nums lining-nums;
+  letter-spacing:normal;
+}
+.blue-portfolio-total{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;
+  margin:23px auto 0;text-align:center;direction:ltr;flex-wrap:wrap;
+  text-shadow:0 2px 12px #0051b855;
+}
+.blue-portfolio-total small{
+  flex-basis:100%;font-size:12px;font-weight:600;color:#e3f7ff;opacity:.92;
+}
+.blue-portfolio-total strong{
+  color:#fff;font-size:clamp(38px,10vw,58px);font-weight:750;line-height:1.08;
+  letter-spacing:-1.6px;font-variant-numeric:tabular-nums lining-nums;
+}
+.blue-portfolio-total span{align-self:flex-end;margin-bottom:5px;font-size:13px;font-weight:650;color:#d9f4ff}
+.blue-balance-value{
+  margin:9px 0 3px!important;font-size:clamp(18px,5vw,25px)!important;
+  font-weight:650!important;line-height:1.2!important;letter-spacing:0!important;
+}
+.blue-balance-value small{font-size:11px!important;font-weight:600!important}
+.blue-balance-status{font-size:10px}
+.blue-card-brand{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:700}
+.reference-section-title h2{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:700}
+.reference-coin{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
