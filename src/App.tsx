@@ -195,6 +195,7 @@ export default function App() {
   const [dappRecent, setDappRecent] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-recent') || '[]') as string[] } catch { return [] } })
   const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
   const [dappError, setDappError] = useState('')
+  const [receiveAsset, setReceiveAsset] = useState<{ name: string; symbol: string; address?: string } | null>(null)
 
   const [tokenAddress, setTokenAddress] = useState('')
   const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
@@ -1049,16 +1050,31 @@ export default function App() {
           <section className="agent-suggestion"><strong>Ask your wallet</strong><p>در نسخه فعلی، Agent فقط پیش‌نمایش رابط است و هنوز به سرویس هوش مصنوعی متصل نیست. هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p></section>
         </section>}
         {activeTab === 'receive' && <section className="dashboard-tab-page receive-page" dir="rtl">
-          <p className="eyebrow">RECEIVE ASSETS</p><h1>دریافت دارایی</h1>
-          <p className="muted">برای دریافت DOTO، آدرس عمومی زیر را برای فرستنده ارسال کنید.</p>
-          <section className="receive-address-card">
-            <div className="receive-network"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه دریافت · Chain ID {CHAIN_ID}</small></div></div>
-            <div className="receive-qr"><QRCodeSVG value={wallet.address} size={184} level="M" includeMargin/></div>
-            <p className="receive-address">{wallet.address}</p>
-            <button className="secondary-action" onClick={copyAddress}><Copy size={16}/> کپی آدرس دریافت</button>
-          </section>
-          <div className="receive-warning"><ShieldCheck size={18}/><p>فقط دارایی سازگار با شبکه DotOne را به این آدرس ارسال کنید. ارسال توکن از شبکه‌های دیگر ممکن است باعث از دست رفتن دارایی شود.</p></div>
-          <button className="text-button receive-back" onClick={() => setActiveTab('wallet')}>بازگشت به کیف پول</button>
+          <p className="eyebrow">RECEIVE ASSETS</p><h1>{receiveAsset ? `دریافت ${receiveAsset.symbol}` : 'دریافت دارایی'}</h1>
+          {!receiveAsset ? <>
+            <p className="muted">ارز دیجیتالی را که می‌خواهید دریافت کنید انتخاب کنید.</p>
+            <div className="receive-asset-list">
+              <button className="receive-asset-choice" onClick={() => setReceiveAsset({name:'DotOne',symbol:'DOTO'})}>
+                <span className="reference-coin">D</span><span><strong>DOTO</strong><small>ارز اصلی شبکه DotOne</small></span><ArrowLeft size={18}/>
+              </button>
+              {tokenAssets.map(token => <button className="receive-asset-choice" key={token.address} onClick={() => setReceiveAsset({name:token.name,symbol:token.symbol,address:token.address})}>
+                <span className="reference-coin">{token.symbol.slice(0,1)}</span><span><strong>{token.symbol}</strong><small>{token.name}</small></span><ArrowLeft size={18}/>
+              </button>)}
+              {!tokenAssets.length && <p className="receive-empty-hint">توکن دیگری اضافه نشده است. می‌توانید توکن‌های ERC-20 را از بخش Assets اضافه کنید.</p>}
+            </div>
+          </> : <>
+            <button className="text-button receive-back" onClick={() => setReceiveAsset(null)}><ArrowRight size={16}/> بازگشت به انتخاب ارز</button>
+            <p className="muted">برای دریافت {receiveAsset.symbol}، آدرس عمومی کیف پول را برای فرستنده ارسال کنید.</p>
+            <section className="receive-address-card">
+              <div className="receive-network"><span className="reference-coin">{receiveAsset.symbol.slice(0,1)}</span><div><strong>{receiveAsset.name} · {receiveAsset.symbol}</strong><small>شبکه دریافت · DotOne Mainnet · Chain ID {CHAIN_ID}</small></div></div>
+              <div className="receive-qr"><QRCodeSVG value={wallet.address} size={184} level="M" includeMargin/></div>
+              <p className="receive-address">{wallet.address}</p>
+              <button className="secondary-action" onClick={copyAddress}><Copy size={16}/> کپی آدرس دریافت</button>
+              {receiveAsset.address && <p className="receive-token-contract">قرارداد توکن: <span>{receiveAsset.address}</span></p>}
+            </section>
+            <div className="receive-warning"><ShieldCheck size={18}/><p>فقط {receiveAsset.symbol} روی شبکه DotOne (Chain ID {CHAIN_ID}) را به این آدرس ارسال کنید. ارسال از شبکه دیگر ممکن است باعث از دست رفتن دارایی شود.</p></div>
+          </>}
+          <button className="text-button receive-back" onClick={() => { setReceiveAsset(null); setActiveTab('wallet') }}>بازگشت به کیف پول</button>
         </section>}
         {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تاریخچه تراکنش‌های ورودی و خروجی DOTO از DotScan دریافت می‌شود؛ ۲۰ مورد آخر.</p><button className="secondary-action" onClick={() => void loadTransactionHistory()} disabled={activityLoading}><RefreshCw size={16}/> {activityLoading ? 'در حال دریافت…' : 'به‌روزرسانی تاریخچه'}</button>{activityError && <div className="notice">{activityError}</div>}{activity.length ? activity.map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{item.out ? `به: ${item.to || '—'}` : `از: ${item.from || '—'}`}</small><small>{item.timestamp ? new Date(item.timestamp) .toLocaleString('en-US') : 'زمان نامشخص'}{item.blockNumber ? ` · بلوک ${item.blockNumber}` : ''}</small></span><strong className="activity-amount">{item.out ? '-' : '+'}{formatEther(BigInt(item.value || '0'))} DOTO</strong></a>) : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>{activityLoading ? 'در حال بارگذاری تاریخچه…' : 'تراکنشی پیدا نشد'}</strong><small>{activityError ? 'اتصال API اکسپلورر را بررسی کنید.' : 'در این آدرس هنوز تراکنش ثبت‌شده‌ای نمایش داده نشده است.'}</small></div></div>}<p className="dashboard-disclaimer">این فهرست تراکنش‌های عادی شبکه (txlist) را نشان می‌دهد؛ انتقال‌های داخلی قراردادها و انتقال توکن‌های ERC-20 در این مرحله جداگانه دریافت نمی‌شوند.</p></section>}
         {activeTab === 'send' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">SEND ASSETS</p><h1>ارسال DOTO</h1><p className="muted">تراکنش مستقیماً با کلید کیف پول شما امضا می‌شود. قبل از تأیید، شبکه و آدرس مقصد را بررسی کنید.</p><form className="chain-form" onSubmit={sendDoto}><label className="field-label">آدرس مقصد</label><input className="field" value={sendTo} onChange={e => setSendTo(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><label className="field-label">مقدار DOTO</label><input className="field" inputMode="decimal" value={sendAmount} onChange={e => setSendAmount(e.target.value)} placeholder="0.0" required/><p className="chain-hint">موجودی فعلی: {balance ?? '—'} DOTO · کارمزد شبکه جداگانه محاسبه می‌شود.</p><button className="primary-btn full" disabled={actionBusy || !sendTo || !sendAmount}>{actionBusy ? 'در حال ارسال…' : 'بررسی و ارسال تراکنش'} <ArrowUpRight size={17}/></button></form><button className="text-button" onClick={() => setActiveTab('wallet')}>بازگشت</button></section>}
