@@ -637,3 +637,49 @@ input,textarea,.field,.field-label{
 .blue-balance-value{letter-spacing:.15px}
 .reference-asset-balance,.token-balance-price{align-items:flex-end}
 .market-mover-card b,.market-token-tile small{letter-spacing:.1px}
+
+
+/* Readable Nothing/Pixel-inspired numeric typography */
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.dashboard-shell,.dashboard-shell *{font-variant-numeric:tabular-nums}
+.dashboard-shell{
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.blue-balance-value,
+.blue-balance-value small,
+.reference-asset-balance,
+.reference-asset-balance strong,
+.reference-asset-balance small,
+.activity-amount,
+.market-data-grid strong,
+.market-mover-card b,
+.market-token-tile small,
+.token-balance-price,
+.token-balance-price strong,
+.token-balance-price small,
+.contract-row-info small,
+.settings-address p,
+.receive-address,
+.address-value{
+  font-family:'Pixelify Sans',ui-monospace,monospace!important;
+  font-variant-numeric:tabular-nums lining-nums;
+  letter-spacing:0;
+  line-height:1.35;
+}
+.blue-balance-value{
+  font-size:clamp(32px,8vw,46px);
+  font-weight:600;
+  letter-spacing:.2px;
+  line-height:1.25;
+}
+.blue-balance-value small{font-size:12px;font-weight:500}
+.reference-asset-balance strong,.activity-amount{font-size:12px;font-weight:600}
+.reference-asset-balance small,.token-balance-price small,.market-token-tile small{font-size:10px}
+.market-data-grid strong,.market-mover-card b{font-size:15px;font-weight:600}
+.token-balance-price strong{font-size:12px;font-weight:600}
+.contract-row-info small,.settings-address p,.receive-address,.address-value{font-size:11px}
+.dashboard-shell input,.dashboard-shell textarea,.dashboard-shell button,
+.dashboard-shell p,.dashboard-shell h1,.dashboard-shell h2,
+.dashboard-shell h3,.dashboard-shell label,.dashboard-shell nav{
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
