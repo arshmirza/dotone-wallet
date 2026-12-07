@@ -123,3 +123,10 @@ export async function dappSendTransaction(phrase: string, tx: any) {
   }
   return signer.sendTransaction(request);
 }
+
+export async function dappRpc(method: string, params: any[] = []) {
+  await assertNetwork();
+  const allowed = new Set(['eth_blockNumber','eth_getBalance','eth_getCode','eth_call','eth_estimateGas','eth_gasPrice','eth_getTransactionCount','eth_getBlockByNumber','eth_getBlockByHash','eth_getTransactionByHash','eth_getTransactionReceipt','eth_feeHistory','eth_chainId','net_version']);
+  if (!allowed.has(method)) throw new Error('RPC method is not allowed');
+  return provider.send(method, params);
+}
