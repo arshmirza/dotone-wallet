@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
 
 const STORAGE_KEY = 'dotone.wallet.v1'
 const PIN_STORAGE_KEY = 'dotone.wallet.pin.v1'
@@ -181,7 +181,7 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('dotone-sounds') !== 'false')
   const [walletLanguage, setWalletLanguage] = useState(() => localStorage.getItem('dotone-language') || 'fa')
   const [gyroTilt, setGyroTilt] = useState({ x: 0, y: 0 })
-  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer' | 'swap'>('wallet')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer' | 'swap' | 'dapps'>('wallet')
   const [sendTo, setSendTo] = useState('')
   const [sendAmount, setSendAmount] = useState('')
   const [swapFrom, setSwapFrom] = useState('native')
@@ -191,6 +191,11 @@ export default function App() {
   const [swapQuote, setSwapQuote] = useState<{ amountOut: string; decimalsOut: number; symbolOut: string; fee: number; gasEstimate: string; amountIn: string; decimalsIn: number; symbolIn: string } | null>(null)
   const [swapError, setSwapError] = useState('')
   const [swapHash, setSwapHash] = useState('')
+  const [dappUrl, setDappUrl] = useState('https://swap.dotone.online/trade')
+  const [dappRecent, setDappRecent] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-recent') || '[]') as string[] } catch { return [] } })
+  const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
+  const [dappError, setDappError] = useState('')
+
   const [tokenAddress, setTokenAddress] = useState('')
   const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
   const [activity, setActivity] = useState<WalletActivity[]>(() => { try { return JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || '[]') as WalletActivity[] } catch { return [] } })
@@ -643,6 +648,35 @@ export default function App() {
     setNotice('Wallet created. Your recovery phrase will not be shown again.')
   }
 
+  const normalizeDappUrl = (raw: string) => {
+    const value = raw.trim()
+    const withProtocol = /^https?:\\/\\//i.test(value) ? value : `https://${value}`
+    const parsed = new URL(withProtocol)
+    if (!['https:','http:'].includes(parsed.protocol)) throw new Error('فقط آدرس‌های HTTP یا HTTPS مجاز هستند.')
+    if (parsed.protocol !== 'https:' && !['localhost','127.0.0.1'].includes(parsed.hostname)) throw new Error('برای امنیت، فقط سایت‌های HTTPS مجاز هستند.')
+    return parsed.toString()
+  }
+  const openDapp = (raw: string) => {
+    try {
+      const url = normalizeDappUrl(raw)
+      setDappError('')
+      const recent = [url,...dappRecent.filter(item=>item!==url)].slice(0,8)
+      setDappRecent(recent)
+      localStorage.setItem('dotone-dapp-recent',JSON.stringify(recent))
+      window.open(url,'_blank','noopener,noreferrer')
+    } catch (error) {
+      setDappError(error instanceof Error ? error.message : 'آدرس سایت معتبر نیست.')
+    }
+  }
+  const toggleDappFavorite = (raw: string) => {
+    try {
+      const url = normalizeDappUrl(raw)
+      const next = dappFavorites.includes(url) ? dappFavorites.filter(item=>item!==url) : [url,...dappFavorites]
+      setDappFavorites(next)
+      localStorage.setItem('dotone-dapp-favorites',JSON.stringify(next))
+    } catch (error) { setDappError(error instanceof Error ? error.message : 'آدرس معتبر نیست.') }
+  }
+
   const swapTokenOptions = [
     { address: 'native', symbol: 'DOTO', name: 'DotOne (Native)', decimals: 18 },
     { address: WUSDT_ADDRESS, symbol: 'WUSDT', name: 'Wrapped USDT', decimals: 18 },
@@ -965,6 +999,25 @@ export default function App() {
           </section>
           <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
         </section>}
+        {activeTab === 'dapps' && <section className="dashboard-tab-page dapp-page" dir="rtl">
+          <p className="eyebrow">DOTONE DAPP HUB</p><h1>DApp Browser</h1>
+          <p className="muted">برنامه‌های غیرمتمرکز را از اینجا پیدا و باز کن. برای امنیت، هر سایت در زبانه جداگانه مرورگر باز می‌شود.</p>
+          <form className="dapp-address-bar" onSubmit={event=>{event.preventDefault();openDapp(dappUrl)}}>
+            <Globe size={19}/><input aria-label="DApp URL" value={dappUrl} onChange={event=>setDappUrl(event.target.value)} placeholder="https://dapp.example"/><button type="submit" aria-label="Open DApp"><ArrowUpRight size={19}/></button>
+          </form>
+          {dappError && <div className="notice" role="alert">{dappError}</div>}
+          <div className="dapp-section-heading"><h2>DotOne Ecosystem</h2><small>Official links</small></div>
+          <div className="dapp-cards">
+            <article className="dapp-card"><span className="dapp-icon"><Activity size={23}/></span><div><strong>DotOne Swap</strong><small>مبادله توکن‌ها روی DotOne</small><code>swap.dotone.online</code></div><button onClick={()=>openDapp('https://swap.dotone.online/trade')} aria-label="Open DotOne Swap"><ExternalLink size={18}/></button></article>
+            <article className="dapp-card"><span className="dapp-icon"><Search size={23}/></span><div><strong>DotScan Explorer</strong><small>اکسپلورر و بررسی تراکنش‌ها</small><code>dotscan.one</code></div><button onClick={()=>openDapp('https://dotscan.one/')} aria-label="Open DotScan"><ExternalLink size={18}/></button></article>
+            <article className="dapp-card"><span className="dapp-icon"><Globe size={23}/></span><div><strong>Developer Docs</strong><small>مستندات شبکه و API</small><code>docs.dotone.online</code></div><button onClick={()=>openDapp('https://docs.dotone.online/developers/api-reference')} aria-label="Open docs"><ExternalLink size={18}/></button></article>
+          </div>
+          <div className="dapp-section-heading"><h2>Favorites</h2><small>{dappFavorites.length} saved</small></div>
+          {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
+          <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
+          {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
+          <div className="dapp-connection-note"><ShieldCheck size={18}/><div><strong>اتصال امن کیف پول</strong><p>مرور و بازکردن DApp فعال است؛ اتصال مستقیم حساب و امضای درخواست‌های سایت هنوز به WalletConnect یا پل امن EIP-1193 نیاز دارد. هیچ سایتی در این نسخه به کلید خصوصی دسترسی ندارد.</p></div></div>
+        </section>}
         {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
           <p className="eyebrow">DOTONE DEX V3</p><h1>Swap</h1>
           <p className="muted">مبادله مستقیم توکن‌ها روی DotOne Mainnet؛ قیمت از Quoter قرارداد رسمی و بهترین خروجی بین کارمزدهای موجود انتخاب می‌شود.</p>
@@ -1074,6 +1127,7 @@ export default function App() {
         <button className={activeTab === 'wallet' ? 'selected' : ''} onClick={() => setActiveTab('wallet')}><Wallet size={20}/><span>Wallet</span></button>
         <button className={activeTab === 'receive' ? 'selected' : ''} onClick={() => setActiveTab('receive')}><ArrowDownLeft size={20}/><span>Receive</span></button>
         <button className={activeTab === 'activity' ? 'selected' : ''} onClick={() => setActiveTab('activity')}><Activity size={20}/><span>Activity</span></button>
+        <button className={activeTab === 'dapps' ? 'selected' : ''} onClick={() => setActiveTab('dapps')}><Globe size={20}/><span>DApps</span></button>
         <button className={activeTab === 'settings' ? 'selected' : ''} onClick={() => setActiveTab('settings')}><Settings size={20}/><span>Settings</span></button>
       </nav>
       {notice && <div className="toast" role="status">{notice}</div>}
