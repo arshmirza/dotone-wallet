@@ -702,7 +702,7 @@ input,textarea,.field,.field-label{
   transition:box-shadow 240ms ease-out;
 }
 .blue-balance-card.gyro-active{
-  box-shadow:0 14px 34px #0005,0 0 22px #9bff3520;
+  box-shadow:var(--gyro-shadow-x,0px) calc(14px + var(--gyro-shadow-y,0px)) 34px #0006,0 0 22px #9bff3520;
 }
 .blue-balance-card.gyro-active:before{
   inset:0;
@@ -720,7 +720,7 @@ input,textarea,.field,.field-label{
   border-radius:inherit;
   transform:none;
   background:linear-gradient(115deg,transparent 25%,#ffffff18 48%,transparent 70%);
-  opacity:calc(.12 + abs(var(--gyro-x,50%) - 50%) * .004);
+  opacity:.16;
   pointer-events:none;
 }
 .blue-card-controls{display:flex;align-items:center;gap:7px;position:relative;z-index:3}
