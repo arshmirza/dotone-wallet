@@ -879,3 +879,15 @@ input,textarea,.field,.field-label{
 .reference-bottom-nav{overflow-x:auto}
 .reference-bottom-nav button{flex:1;min-width:0}
 @media(max-width:480px){.reference-bottom-nav button span{font-size:10px}.dapp-card{padding:12px}.dapp-icon{width:40px;height:40px}}
+
+
+/* Receive asset picker */
+.receive-asset-list{display:grid;gap:10px;margin:18px 0}
+.receive-asset-choice{width:100%;display:flex;align-items:center;gap:13px;padding:15px 16px;border:1px solid var(--line,#2d3b30);border-radius:16px;background:var(--card,#1b241d);color:inherit;text-align:right;cursor:pointer}
+.receive-asset-choice>span:nth-child(2){display:grid;gap:4px;flex:1}
+.receive-asset-choice strong{font-size:15px;letter-spacing:.2px}
+.receive-asset-choice small,.receive-empty-hint{font-size:12px;color:var(--muted,#9eafa1)}
+.receive-asset-choice>svg{color:var(--accent,#9BFF35)}
+.receive-asset-choice:active{transform:scale(.99);border-color:var(--accent,#9BFF35)}
+.receive-token-contract{margin:12px 0 0;font-size:11px;color:var(--muted,#9eafa1);overflow-wrap:anywhere}
+.receive-token-contract span{direction:ltr;unicode-bidi:plaintext}
