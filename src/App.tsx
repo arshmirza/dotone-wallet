@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Contract, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, Wallet as EthersWallet } from 'ethers'
+import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDownLeft, ArrowUpRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3 } from 'lucide-react'
 
@@ -13,6 +13,10 @@ const V3_FACTORY_ADDRESS = '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e'
 const V3_WRAPPED_DOTO = '0x044b2ED77214aeA517e811f5c80980511F8ff326'
 const WUSDT_ADDRESS = '0x9c4229D652f0D0D7CaDc11554aBFFA8C840798d8'
 const V3_FACTORY_ABI = ['function getPool(address,address,uint24) view returns (address)']
+const V3_ROUTER_ADDRESS = '0x4f61f2bc2c265fd7d62066c5361499f8a036abc7'
+const V3_QUOTER_ADDRESS = '0xa76ad6f128ee05149f7d3f06439e13f79aaaaa55'
+const V3_ROUTER_ABI = ['function exactInputSingle((address tokenIn,address tokenOut,uint24 fee,address recipient,uint256 deadline,uint256 amountIn,uint256 amountOutMinimum,uint160 sqrtPriceLimitX96) params) payable returns (uint256 amountOut)','function multicall(bytes[] data) payable returns (bytes[] results)','function unwrapWETH9(uint256 amountMinimum,address recipient) payable']
+const V3_QUOTER_ABI = ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)']
 const V3_POOL_ABI = ['function token0() view returns (address)','function token1() view returns (address)','function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)','function liquidity() view returns (uint128)']
 const PRICE_CACHE_MS = 10000
 const priceCache = new Map<string,{ at:number; price:number|null }>()
@@ -177,9 +181,16 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('dotone-sounds') !== 'false')
   const [walletLanguage, setWalletLanguage] = useState(() => localStorage.getItem('dotone-language') || 'fa')
   const [gyroTilt, setGyroTilt] = useState({ x: 0, y: 0 })
-  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer'>('wallet')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer' | 'swap'>('wallet')
   const [sendTo, setSendTo] = useState('')
   const [sendAmount, setSendAmount] = useState('')
+  const [swapFrom, setSwapFrom] = useState('native')
+  const [swapTo, setSwapTo] = useState(WUSDT_ADDRESS)
+  const [swapAmount, setSwapAmount] = useState('')
+  const [swapSlippage, setSwapSlippage] = useState('0.5')
+  const [swapQuote, setSwapQuote] = useState<{ amountOut: string; decimalsOut: number; symbolOut: string; fee: number; gasEstimate: string; amountIn: string; decimalsIn: number; symbolIn: string } | null>(null)
+  const [swapError, setSwapError] = useState('')
+  const [swapHash, setSwapHash] = useState('')
   const [tokenAddress, setTokenAddress] = useState('')
   const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
   const [activity, setActivity] = useState<WalletActivity[]>(() => { try { return JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || '[]') as WalletActivity[] } catch { return [] } })
@@ -632,6 +643,136 @@ export default function App() {
     setNotice('Wallet created. Your recovery phrase will not be shown again.')
   }
 
+  const swapTokenOptions = [
+    { address: 'native', symbol: 'DOTO', name: 'DotOne (Native)', decimals: 18 },
+    { address: WUSDT_ADDRESS, symbol: 'WUSDT', name: 'Wrapped USDT', decimals: 18 },
+    ...tokenAssets.filter(token => token.address.toLowerCase() !== WUSDT_ADDRESS.toLowerCase()).map(token => ({ address: token.address, symbol: token.symbol, name: token.name, decimals: token.decimals })),
+  ]
+
+  const getSwapQuote = async () => {
+    if (!wallet) throw new Error('ابتدا کیف پول را باز کن.')
+    if (!swapAmount.trim() || !/^\\d+(\\.\\d+)?$/.test(swapAmount.trim()) || Number(swapAmount) <= 0) throw new Error('مقدار ورودی معتبر نیست.')
+    if (swapFrom === swapTo) throw new Error('توکن مبدأ و مقصد باید متفاوت باشند.')
+    const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+    try {
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه کیف پول با DotOne Mainnet مطابقت ندارد.')
+      const fromMeta = swapTokenOptions.find(token => token.address.toLowerCase() === swapFrom.toLowerCase())
+      const toMeta = swapTokenOptions.find(token => token.address.toLowerCase() === swapTo.toLowerCase())
+      if (!fromMeta || !toMeta) throw new Error('توکن انتخاب‌شده در فهرست دارایی‌ها وجود ندارد.')
+      const tokenIn = swapFrom === 'native' ? V3_WRAPPED_DOTO : getAddress(swapFrom)
+      const tokenOut = swapTo === 'native' ? V3_WRAPPED_DOTO : getAddress(swapTo)
+      if (tokenIn.toLowerCase() === tokenOut.toLowerCase()) throw new Error('انتخاب این جفت معاملاتی معتبر نیست.')
+      const [inCode,outCode] = await Promise.all([provider.getCode(tokenIn),provider.getCode(tokenOut)])
+      if (inCode === '0x' || outCode === '0x') throw new Error('قرارداد یکی از توکن‌ها روی شبکه پیدا نشد.')
+      const inContract = new Contract(tokenIn,TOKEN_ABI,provider)
+      const outContract = new Contract(tokenOut,TOKEN_ABI,provider)
+      const [inDecimals,outDecimals] = await Promise.all([inContract.decimals(),outContract.decimals()])
+      const amountIn = parseUnits(swapAmount.trim(),Number(inDecimals))
+      const quoter = new Contract(V3_QUOTER_ADDRESS,V3_QUOTER_ABI,provider)
+      const fees = [500,3000,10000]
+      const quotes: Array<{amountOut:bigint;fee:number;gasEstimate:bigint}> = []
+      for (const fee of fees) {
+        try {
+          const result = await quoter.quoteExactInputSingle.staticCall({tokenIn,tokenOut,amountIn,fee,sqrtPriceLimitX96:0})
+          const amountOut = BigInt(result.amountOut ?? result[0])
+          const gasEstimate = BigInt(result.gasEstimate ?? result[3])
+          if (amountOut > 0n) quotes.push({amountOut,fee,gasEstimate})
+        } catch { /* pool may not exist or have usable liquidity at this fee */ }
+      }
+      if (!quotes.length) throw new Error('برای این جفت توکن استخر فعال و قابل قیمت‌گذاری پیدا نشد.')
+      quotes.sort((a,b)=>a.amountOut===b.amountOut?0:a.amountOut>b.amountOut?-1:1)
+      const best = quotes[0]
+      return { amountOut: best.amountOut.toString(), decimalsOut: Number(outDecimals), symbolOut: toMeta.symbol, fee: best.fee, gasEstimate: best.gasEstimate.toString(), amountIn: amountIn.toString(), decimalsIn: Number(inDecimals), symbolIn: fromMeta.symbol }
+    } finally { await provider.destroy() }
+  }
+
+  const requestSwapQuote = async () => {
+    setSwapError('')
+    setSwapQuote(null)
+    setSwapHash('')
+    setActionBusy(true)
+    try {
+      const quote = await getSwapQuote()
+      setSwapQuote(quote)
+    } catch (error) {
+      setSwapError(error instanceof Error ? error.message : 'دریافت قیمت معامله ناموفق بود.')
+    } finally { setActionBusy(false) }
+  }
+
+  const executeSwap = async () => {
+    if (!wallet) return
+    setSwapError('')
+    setSwapHash('')
+    setActionBusy(true)
+    let provider: JsonRpcProvider | undefined
+    try {
+      const slippage = Number(swapSlippage)
+      if (!Number.isFinite(slippage) || slippage < 0.1 || slippage > 50) throw new Error('لغزش قیمت باید بین 0.1 تا 50 درصد باشد.')
+      const quote = await getSwapQuote()
+      setSwapQuote(quote)
+      const amountIn = BigInt(quote.amountIn)
+      const quotedOut = BigInt(quote.amountOut)
+      const amountOutMinimum = quotedOut * BigInt(Math.floor((100 - slippage) * 100)) / 10000n
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه اشتباه است؛ معامله متوقف شد.')
+      const signer = new EthersWallet(wallet.privateKey,provider)
+      const nativeInput = swapFrom === 'native'
+      const nativeOutput = swapTo === 'native'
+      if (nativeInput) {
+        const nativeBalance = await provider.getBalance(wallet.address)
+        const feeData = await provider.getFeeData()
+        const gasEstimate = 350000n
+        const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice ?? 0n
+        if (nativeBalance < amountIn + gasEstimate * gasPrice) throw new Error('موجودی DOTO برای مقدار معامله و کارمزد شبکه کافی نیست.')
+      } else {
+        const inputToken = new Contract(swapFrom,['function balanceOf(address) view returns (uint256)','function allowance(address,address) view returns (uint256)','function approve(address,uint256) returns (bool)'],signer)
+        const balanceIn = BigInt(await inputToken.balanceOf(wallet.address))
+        if (balanceIn < amountIn) throw new Error('موجودی توکن مبدأ کافی نیست.')
+        const allowance = BigInt(await inputToken.allowance(wallet.address,V3_ROUTER_ADDRESS))
+        if (allowance < amountIn) {
+          setNotice('در انتظار تأیید مجوز محدود توکن در کیف پول…')
+          const approval = await inputToken.approve(V3_ROUTER_ADDRESS,amountIn)
+          await approval.wait()
+        }
+      }
+      const params = {
+        tokenIn: swapFrom === 'native' ? V3_WRAPPED_DOTO : getAddress(swapFrom),
+        tokenOut: swapTo === 'native' ? V3_WRAPPED_DOTO : getAddress(swapTo),
+        fee: quote.fee,
+        recipient: nativeOutput ? V3_ROUTER_ADDRESS : wallet.address,
+        deadline: Math.floor(Date.now()/1000)+1200,
+        amountIn,
+        amountOutMinimum,
+        sqrtPriceLimitX96: 0,
+      }
+      const router = new Contract(V3_ROUTER_ADDRESS,V3_ROUTER_ABI,signer)
+      let tx
+      if (nativeOutput) {
+        const routerInterface = new Interface(V3_ROUTER_ABI)
+        const swapCall = routerInterface.encodeFunctionData('exactInputSingle',[params])
+        const unwrapCall = routerInterface.encodeFunctionData('unwrapWETH9',[amountOutMinimum,wallet.address])
+        tx = await router.multicall([swapCall,unwrapCall],nativeInput ? {value:amountIn} : {})
+      } else {
+        tx = await router.exactInputSingle(params,nativeInput ? {value:amountIn} : {})
+      }
+      setSwapHash(tx.hash)
+      setNotice('تراکنش Swap ارسال شد؛ منتظر تأیید شبکه هستیم.')
+      await tx.wait()
+      setNotice('معامله با موفقیت تأیید شد.')
+      setSwapAmount('')
+      setSwapQuote(null)
+      await Promise.all([checkBalance(),loadTokenBalances(),loadTransactionHistory()])
+      setActiveTab('activity')
+    } catch (error) {
+      setSwapError(error instanceof Error ? error.message : 'اجرای معامله ناموفق بود.')
+    } finally {
+      if (provider) await provider.destroy()
+      setActionBusy(false)
+    }
+  }
+
   const resetLocalWallet = () => {
     const accepted = window.confirm('This removes the encrypted wallet from this browser. Continue only if you have your recovery phrase safely backed up.')
     if (!accepted) return
@@ -768,7 +909,7 @@ export default function App() {
           <section className="reference-actions" dir="ltr">
             <button onClick={() => setActiveTab('receive')}><span><ArrowDownLeft size={25}/></span><strong>Fund</strong></button>
             <button onClick={() => setActiveTab('send')}><span><ArrowUpRight size={25}/></span><strong>Send</strong></button>
-            <button onClick={() => setActiveTab('market')}><span><Activity size={24}/></span><strong>Trade</strong></button>
+            <button onClick={() => setActiveTab('swap')}><span><Activity size={24}/></span><strong>Trade</strong></button>
             <button onClick={() => setActiveTab('tokens')}><span><Gem size={24}/></span><strong>Assets</strong></button>
           </section>
           <section className="reference-assets" dir="rtl">
@@ -788,6 +929,7 @@ export default function App() {
         {activeTab === 'market' && <section className="dashboard-tab-page market-page" dir="rtl">
           <p className="eyebrow">DOTONE ECOSYSTEM</p><h1>Market</h1>
           <p className="muted">نمای کلی شبکه و دارایی بومی DotOne</p>
+          <button className="primary-btn full" onClick={() => setActiveTab('swap')}>باز کردن صرافی DotOne <Activity size={17}/></button>
           <section className="market-network-card">
             <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
             <div className="market-data-grid"><div><small>Native asset</small><strong>DOTO</strong></div><div><small>Wallet balance</small><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:6})) : '••••'}</strong></div></div>
@@ -822,6 +964,30 @@ export default function App() {
             </div>
           </section>
           <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
+        </section>}
+        {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
+          <p className="eyebrow">DOTONE DEX V3</p><h1>Swap</h1>
+          <p className="muted">مبادله مستقیم توکن‌ها روی DotOne Mainnet؛ قیمت از Quoter قرارداد رسمی و بهترین خروجی بین کارمزدهای موجود انتخاب می‌شود.</p>
+          <div className="swap-panel">
+            <div className="swap-token-box">
+              <div className="swap-box-heading"><span>پرداخت می‌کنید</span><small>{swapTokenOptions.find(token=>token.address.toLowerCase()===swapFrom.toLowerCase())?.symbol || 'Token'}</small></div>
+              <div className="swap-input-line"><input className="swap-amount-input" inputMode="decimal" value={swapAmount} onChange={event=>{setSwapAmount(event.target.value);setSwapQuote(null);setSwapError('')}} placeholder="0.0"/><select className="swap-token-select" value={swapFrom} onChange={event=>{setSwapFrom(event.target.value);setSwapQuote(null)}}>{swapTokenOptions.map(token=><option key={token.address} value={token.address}>{token.symbol}</option>)}</select></div>
+              <small className="swap-token-sub">{swapTokenOptions.find(token=>token.address.toLowerCase()===swapFrom.toLowerCase())?.name}</small>
+            </div>
+            <button className="swap-flip" type="button" aria-label="تعویض توکن‌های مبدأ و مقصد" onClick={()=>{setSwapFrom(swapTo);setSwapTo(swapFrom);setSwapQuote(null)}}><ArrowDownLeft size={20}/></button>
+            <div className="swap-token-box">
+              <div className="swap-box-heading"><span>دریافت می‌کنید</span><small>{swapTokenOptions.find(token=>token.address.toLowerCase()===swapTo.toLowerCase())?.symbol || 'Token'}</small></div>
+              <div className="swap-input-line"><div className="swap-output-value">{swapQuote ? Number(formatUnits(BigInt(swapQuote.amountOut),swapQuote.decimalsOut)).toLocaleString('en-US',{maximumFractionDigits:8}) : '—'}</div><select className="swap-token-select" value={swapTo} onChange={event=>{setSwapTo(event.target.value);setSwapQuote(null)}}>{swapTokenOptions.map(token=><option key={token.address} value={token.address}>{token.symbol}</option>)}</select></div>
+              <small className="swap-token-sub">{swapTokenOptions.find(token=>token.address.toLowerCase()===swapTo.toLowerCase())?.name}</small>
+            </div>
+            <div className="swap-settings-row"><label>Slippage <select value={swapSlippage} onChange={event=>setSwapSlippage(event.target.value)}><option value="0.1">0.1%</option><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option></select></label><span>Fee tier: {swapQuote ? (swapQuote.fee/10000).toFixed(2)+'%' : 'Auto'}</span></div>
+            {swapQuote && <div className="swap-quote-details"><div><span>حداقل دریافتی</span><strong>{Number(formatUnits(BigInt(swapQuote.amountOut)*BigInt(Math.floor((100-Number(swapSlippage))*100))/10000n,swapQuote.decimalsOut)).toLocaleString('en-US',{maximumFractionDigits:8})} {swapQuote.symbolOut}</strong></div><div><span>برآورد Gas</span><strong>{swapQuote.gasEstimate}</strong></div><div><span>مسیر</span><strong>{swapQuote.fee} fee · Single pool</strong></div></div>}
+            {swapError && <div className="notice" role="alert">{swapError}</div>}
+            {swapHash && <a className="swap-tx-link" href={`https://dotscan.one/tx/${swapHash}`} target="_blank" rel="noreferrer">مشاهده تراکنش در DotScan ↗</a>}
+            <button className="primary-btn full" disabled={actionBusy || !swapAmount || swapFrom===swapTo} onClick={()=>swapQuote ? void executeSwap() : void requestSwapQuote()}>{actionBusy ? 'در حال بررسی شبکه…' : swapQuote ? 'تأیید و اجرای Swap' : 'دریافت قیمت و بررسی استخر'} <ArrowUpRight size={17}/></button>
+            <p className="swap-security-note">قبل از اجرا، مقدار، توکن مقصد، لغزش قیمت و کارمزد شبکه را بررسی کنید. برای توکن‌های ERC-20 ممکن است ابتدا مجوز خرج‌کردن همان مقدار لازم باشد. امضا فقط با کلید کیف پول محلی شما انجام می‌شود.</p>
+          </div>
+          <button className="text-button" onClick={()=>setActiveTab('wallet')}>بازگشت به کیف پول</button>
         </section>}
         {activeTab === 'agent' && <section className="dashboard-tab-page agent-page" dir="rtl">
           <p className="eyebrow">DOTONE SMART ASSISTANT</p><h1>Agent</h1>
