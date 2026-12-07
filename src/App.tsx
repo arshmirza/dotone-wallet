@@ -425,7 +425,7 @@ export default function App() {
         throw new Error(String(payload.result || payload.message || 'پاسخ API تاریخچه معتبر نیست.'))
       }
       const rows = payload.result as Array<Record<string, unknown>>
-      const normalized: WalletActivity[] = rows.map(row => {
+      const normalized: WalletActivity[] = rows.map((row): WalletActivity => {
         const from = String(row.from ?? '')
         const to = String(row.to ?? '')
         const hash = String(row.hash ?? '')
