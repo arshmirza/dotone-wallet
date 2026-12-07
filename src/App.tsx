@@ -774,7 +774,7 @@ export default function App() {
           <section className="reference-assets" dir="rtl">
             <div className="reference-section-title"><h2>دارایی‌ها</h2><span>Assets</span></div>
             <button className="reference-asset-row" onClick={checkBalance}>
-              <span className="reference-coin">D</span>
+              <img className="reference-coin reference-coin-image" src="https://raw.githubusercontent.com/dotOneSmartChain/icons/b93c1a12da33f47d96e373be822c458ae8ed7870/assets/chains/rsz_dotone.png" alt="DOTO native token logo" />
               <span className="reference-asset-name"><strong>DotOne</strong><small>شبکه اصلی · DOTO</small></span>
               <span className="reference-asset-balance"><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••'}</strong><small>DOTO</small><small className="asset-usd-value">{showBalance ? (nativePrice === null ? 'قیمت WUSDT: —' : `≈ ${(Number(balance || 0) * nativePrice).toLocaleString('en-US',{maximumFractionDigits:4})} WUSDT`) : '••••'}</small></span>
             </button>
