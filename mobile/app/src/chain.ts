@@ -96,9 +96,25 @@ export async function lookup(q: string) {
   return { kind: 'addr', rows: [['Address', q], ['Balance', `${fmt(b)} ${NET.symbol}`], ['Transactions sent', String(n)], ['Type', code === '0x' ? 'Wallet' : 'Contract']] };
 }
 export function watch(cb: () => void) {
-  let p: any;
-  try { p = new WebSocketProvider(NET.ws); p.on('block', cb); } catch {}
-  return () => { try { p?.destroy(); } catch {} };
+  let p: WebSocketProvider | undefined;
+  let lastRun = 0;
+  let closed = false;
+  const onBlock = () => {
+    const now = Date.now();
+    if (closed || now - lastRun < 10000) return;
+    lastRun = now;
+    cb();
+  };
+  try {
+    p = new WebSocketProvider(NET.ws);
+    p.on('block', onBlock);
+  } catch {
+    // Initial balance load and pull-to-refresh remain available if WS is unreachable.
+  }
+  return () => {
+    closed = true;
+    try { p?.off('block', onBlock); p?.destroy(); } catch {}
+  };
 }
 
 
@@ -143,10 +159,16 @@ export async function priceInWUSDT(tokenAddress: string) {
   if (cached && Date.now()-cached.at < 10000) return cached.value;
   await assertNetwork();
   const base = token === 'native' ? WRAPPED_DOTO : tokenAddress;
-  const [baseDecimals, quoteDecimals] = await Promise.all([
+  const quoteContract = new Contract(WUSDT_ADDRESS, ABI, provider);
+  const [baseDecimals, quoteDecimals, quoteSymbol] = await Promise.all([
     new Contract(base, ABI, provider).decimals(),
-    new Contract(WUSDT_ADDRESS, ABI, provider).decimals()
+    quoteContract.decimals(),
+    quoteContract.symbol()
   ]);
+  if (String(quoteSymbol).toUpperCase() !== 'WUSDT') {
+    throw new Error(`Quote token symbol mismatch: expected WUSDT, received ${quoteSymbol}`);
+  }
+  if (Number(baseDecimals) > 36 || Number(quoteDecimals) > 36) throw new Error('Unsupported token decimals');
   const factory = new Contract(V3_FACTORY, FACTORY_ABI, provider);
   let best: {price:number; liquidity:bigint} | null = null;
   for (const fee of [500, 3000, 10000]) {
