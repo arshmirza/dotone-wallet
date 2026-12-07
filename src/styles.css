@@ -851,3 +851,31 @@ input,textarea,.field,.field-label{
 .swap-quote-details strong{color:var(--text,#f4fff5);text-align:left;overflow-wrap:anywhere}
 .swap-tx-link{color:var(--accent,#9bff35);font-size:13px;text-decoration:none}
 .swap-security-note{font-size:11px;line-height:1.9;color:var(--muted,#9eafa1);margin:2px 0}
+
+
+/* DApp hub and safe external DApp launcher */
+.dapp-page{max-width:680px;margin-inline:auto;padding-bottom:24px}
+.dapp-address-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line,#2d3b30);background:var(--card,#1b241d);border-radius:16px;margin:18px 0}
+.dapp-address-bar>svg{color:var(--accent,#9bff35);flex:0 0 auto}
+.dapp-address-bar input{min-width:0;flex:1;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:var(--text,#f4fff5)!important;font-size:13px!important;direction:ltr;text-align:left;padding:7px 0!important}
+.dapp-address-bar button{width:38px;height:38px;border:0;border-radius:12px;background:var(--accent,#9bff35);color:#14200e;display:grid;place-items:center;flex:0 0 auto}
+.dapp-section-heading{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 12px}
+.dapp-section-heading h2{font-size:16px;margin:0;font-weight:750;color:var(--text,#f4fff5)}
+.dapp-section-heading small{font-size:11px;color:var(--muted,#9eafa1)}
+.dapp-cards{display:grid;gap:10px}
+.dapp-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line,#2d3b30);background:var(--card,#1b241d);border-radius:17px;min-width:0}
+.dapp-icon{width:44px;height:44px;border-radius:14px;background:rgba(155,255,53,.10);color:var(--accent,#9bff35);display:grid;place-items:center;flex:0 0 auto}
+.dapp-card>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.dapp-card strong{font-size:14px;color:var(--text,#f4fff5)}
+.dapp-card small{font-size:11px;color:var(--muted,#9eafa1)}
+.dapp-card code{font-size:10px;color:var(--muted,#9eafa1);direction:ltr;text-align:right}
+.dapp-card>button,.dapp-list-row>button:last-child{border:0;background:transparent;color:var(--accent,#9bff35);padding:8px;display:grid;place-items:center}
+.dapp-list-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line,#2d3b30);color:var(--muted,#9eafa1);min-width:0}
+.dapp-url-button{flex:1;min-width:0;text-align:left;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;border:0;color:var(--text,#f4fff5);font-size:13px;padding:7px}
+.dapp-connection-note{display:flex;align-items:flex-start;gap:11px;margin-top:22px;padding:14px;border-radius:16px;border:1px solid rgba(155,255,53,.18);background:rgba(155,255,53,.055);color:var(--accent,#9bff35)}
+.dapp-connection-note>svg{flex:0 0 auto;margin-top:2px}
+.dapp-connection-note strong{font-size:13px;color:var(--text,#f4fff5)}
+.dapp-connection-note p{font-size:11px;line-height:1.9;color:var(--muted,#9eafa1);margin:5px 0 0}
+.reference-bottom-nav{overflow-x:auto}
+.reference-bottom-nav button{flex:1;min-width:0}
+@media(max-width:480px){.reference-bottom-nav button span{font-size:10px}.dapp-card{padding:12px}.dapp-icon{width:40px;height:40px}}
