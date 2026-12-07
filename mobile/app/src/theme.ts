@@ -4,7 +4,7 @@ export const NET = {
   chainId: 505,
   symbol: 'DOTO',
   rpc: 'https://rpc.dotone.online',
-  ws: 'wss://rpc.dotone.online/ws',
+  ws: 'wss://ws.dotone.online',
   explorerTx: 'https://dotscan.one/tx/',
   explorerApi: '',
 };
