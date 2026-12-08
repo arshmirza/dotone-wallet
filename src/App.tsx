@@ -9,6 +9,8 @@ const RPC_URL = 'https://rpc.dotone.online'
 const EXPLORER_API = 'https://dotscan.one/api'
 const WS_URL = 'wss://ws.dotone.online'
 const CHAIN_ID = 505
+const REOWN_PROJECT_ID = '6cec24c8c5d669d5540e2695391ba3a3'
+const WC_CHAIN = `eip155:${CHAIN_ID}`
 const V3_FACTORY_ADDRESS = '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e'
 const V3_WRAPPED_DOTO = '0x044b2ED77214aeA517e811f5c80980511F8ff326'
 const WUSDT_ADDRESS = '0x9c4229D652f0D0D7CaDc11554aBFFA8C840798d8'
@@ -197,6 +199,14 @@ export default function App() {
   const [dappRecent, setDappRecent] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-recent') || '[]') as string[] } catch { return [] } })
   const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
   const [dappError, setDappError] = useState('')
+  const walletKitRef = useRef<any>(null)
+  const [wcReady, setWcReady] = useState(false)
+  const [wcStatus, setWcStatus] = useState('در حال راه‌اندازی WalletConnect…')
+  const [wcUri, setWcUri] = useState('')
+  const [wcPairingBusy, setWcPairingBusy] = useState(false)
+  const [wcProposal, setWcProposal] = useState<any>(null)
+  const [wcRequest, setWcRequest] = useState<any>(null)
+  const [wcSessions, setWcSessions] = useState<any[]>([])
   const [receiveAsset, setReceiveAsset] = useState<{ name: string; symbol: string; address?: string } | null>(null)
 
   const [tokenAddress, setTokenAddress] = useState('')
@@ -210,6 +220,74 @@ export default function App() {
   const [explorerError, setExplorerError] = useState('')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    const initializeWalletConnect = async () => {
+      try {
+        const [{ Core }, { WalletKit }] = await Promise.all([
+          import('@walletconnect/core'),
+          import('@reown/walletkit')
+        ])
+        const core = new Core({ projectId: REOWN_PROJECT_ID, customStoragePrefix: 'dotone-wallet-web' })
+        const kit = await WalletKit.init({
+          core,
+          metadata: {
+            name: 'DotOne Wallet',
+            description: 'DotOne Smart Chain Web Wallet',
+            url: window.location.origin,
+            icons: []
+          }
+        })
+        if (!alive) return
+        walletKitRef.current = kit
+        kit.on('session_proposal', (proposal: any) => setWcProposal(proposal))
+        kit.on('session_request', async (requestEvent: any) => {
+          const method = requestEvent?.params?.request?.method
+          const readMethods = new Set([
+            'eth_chainId','net_version','eth_accounts','eth_requestAccounts','eth_blockNumber',
+            'eth_getBalance','eth_call','eth_estimateGas','eth_gasPrice','eth_getTransactionCount',
+            'eth_getCode','eth_getBlockByNumber','eth_getBlockByHash','eth_getTransactionByHash',
+            'eth_getTransactionReceipt','eth_getLogs','eth_feeHistory','eth_maxPriorityFeePerGas'
+          ])
+          if (readMethods.has(method)) {
+            const { id, topic, params } = requestEvent
+            let rpc: JsonRpcProvider | undefined
+            try {
+              let result: unknown
+              if (method === 'eth_chainId') result = '0x1f9'
+              else if (method === 'net_version') result = String(CHAIN_ID)
+              else if (method === 'eth_accounts' || method === 'eth_requestAccounts') result = wallet ? [wallet.address] : []
+              else {
+                rpc = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+                result = await rpc.send(method, params.request.params ?? [])
+              }
+              await kit.respondSessionRequest({ topic, response: { id, jsonrpc: '2.0', result } })
+            } catch (error) {
+              await kit.respondSessionRequest({ topic, response: { id, jsonrpc: '2.0', error: { code: -32000, message: error instanceof Error ? error.message : 'RPC request failed' } } })
+            } finally {
+              if (rpc) await rpc.destroy()
+            }
+            return
+          }
+          if (alive) setWcRequest(requestEvent)
+        })
+        kit.on('session_delete', () => {
+          if (alive) setWcSessions(Object.values(kit.getActiveSessions() || {}))
+        })
+        kit.on('proposal_expire', () => {
+          if (alive) setWcProposal(null)
+        })
+        setWcSessions(Object.values(kit.getActiveSessions() || {}))
+        setWcReady(true)
+        setWcStatus('WalletConnect آماده است.')
+      } catch (error) {
+        if (alive) setWcStatus(error instanceof Error ? error.message : 'راه‌اندازی WalletConnect ناموفق بود.')
+      }
+    }
+    void initializeWalletConnect()
+    return () => { alive = false }
+  }, [])
 
   const nativeHoldingValue = balance !== null && nativePrice !== null
     ? Number(balance) * nativePrice
@@ -690,6 +768,137 @@ export default function App() {
       setDappError(error instanceof Error ? error.message : 'آدرس سایت معتبر نیست.')
     }
   }
+  const pairWalletConnect = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const uri = wcUri.trim()
+    if (!uri.startsWith('wc:')) { setWcStatus('شناسه Pairing معتبر نیست؛ URI باید با wc: شروع شود.'); return }
+    const kit = walletKitRef.current
+    if (!kit) { setWcStatus('WalletConnect هنوز آماده نشده است.'); return }
+    setWcPairingBusy(true)
+    try {
+      await kit.pair({ uri })
+      setWcUri('')
+      setWcStatus('درخواست اتصال ارسال شد؛ منتظر تأیید DApp یا نمایش درخواست اتصال هستیم.')
+    } catch (error) {
+      setWcStatus(error instanceof Error ? error.message : 'اتصال WalletConnect ناموفق بود.')
+    } finally { setWcPairingBusy(false) }
+  }
+
+  const approveWalletConnectProposal = async () => {
+    const kit = walletKitRef.current
+    if (!kit || !wallet || !wcProposal) return
+    try {
+      const proposal = wcProposal
+      const requiredNamespaces = proposal.params?.requiredNamespaces || {}
+      const optionalNamespaces = proposal.params?.optionalNamespaces || {}
+      if (Object.keys(requiredNamespaces).some((key: string) => key !== 'eip155')) throw new Error('این کیف پول فعلاً فقط namespace شبکه EVM را پشتیبانی می‌کند.')
+      const required = requiredNamespaces.eip155 || {}
+      const optional = optionalNamespaces.eip155 || {}
+      const requestedChains = [...(required.chains || []), ...(optional.chains || [])]
+      if (requestedChains.length && !requestedChains.includes(WC_CHAIN)) throw new Error('این DApp شبکه DotOne (eip155:505) را درخواست نکرده است.')
+      const supportedMethods = new Set([
+        'eth_sendTransaction','personal_sign','eth_signTypedData_v4','eth_chainId','eth_accounts','eth_requestAccounts',
+        'eth_getBalance','eth_call','eth_estimateGas','eth_gasPrice','eth_getTransactionCount','eth_getCode',
+        'eth_getBlockByNumber','eth_getBlockByHash','eth_getTransactionByHash','eth_getTransactionReceipt',
+        'eth_blockNumber','eth_getLogs','eth_feeHistory','eth_maxPriorityFeePerGas'
+      ])
+      const requiredMethods: string[] = required.methods || []
+      const unsupported = requiredMethods.filter((method: string) => !supportedMethods.has(method))
+      if (unsupported.length) throw new Error(`متدهای ضروری پشتیبانی نمی‌شوند: ${unsupported.join(', ')}`)
+      const methods = [...new Set([...requiredMethods, ...(optional.methods || [])])].filter((method: string) => supportedMethods.has(method))
+      const events = [...new Set([...(required.events || []), ...(optional.events || [])])].filter((name: string) => ['accountsChanged','chainChanged'].includes(name))
+      const session = await kit.approveSession({
+        id: proposal.id,
+        namespaces: { eip155: { chains: [WC_CHAIN], accounts: [`${WC_CHAIN}:${wallet.address}`], methods, events } }
+      })
+      setWcProposal(null)
+      setWcSessions(Object.values(kit.getActiveSessions() || {}))
+      setWcStatus(`اتصال ${proposal.params?.proposer?.metadata?.name || 'DApp'} برقرار شد.`)
+      void session
+    } catch (error) {
+      setWcStatus(error instanceof Error ? error.message : 'تأیید اتصال ناموفق بود.')
+    }
+  }
+
+  const rejectWalletConnectProposal = async () => {
+    const kit = walletKitRef.current
+    if (!kit || !wcProposal) return
+    try { await kit.rejectSession({ id: wcProposal.id, reason: { code: 5000, message: 'User rejected' } }) }
+    catch (error) { setWcStatus(error instanceof Error ? error.message : 'رد درخواست ناموفق بود.') }
+    setWcProposal(null)
+  }
+
+  const disconnectWalletConnectSession = async (topic: string) => {
+    const kit = walletKitRef.current
+    if (!kit) return
+    try {
+      await kit.disconnectSession({ topic, reason: { code: 6000, message: 'User disconnected' } })
+      setWcSessions(Object.values(kit.getActiveSessions() || {}))
+      setWcStatus('اتصال برنامه قطع شد.')
+    } catch (error) { setWcStatus(error instanceof Error ? error.message : 'قطع اتصال ناموفق بود.') }
+  }
+
+  const respondWalletConnectRequest = async (approved: boolean) => {
+    const kit = walletKitRef.current
+    const event = wcRequest
+    if (!kit || !event) return
+    const { id, topic, params } = event
+    const method = params?.request?.method
+    const args = params?.request?.params || []
+    if (!approved) {
+      try { await kit.respondSessionRequest({ topic, response: { id, jsonrpc: '2.0', error: { code: 4001, message: 'User rejected the request' } } }) }
+      finally { setWcRequest(null) }
+      return
+    }
+    if (!wallet) { setWcStatus('برای امضا ابتدا کیف پول را باز کن.'); return }
+    let rpc: JsonRpcProvider | undefined
+    try {
+      let result: unknown
+      if (method === 'eth_sendTransaction') {
+        const tx = args[0] || {}
+        if (!tx.from || getAddress(String(tx.from)) !== getAddress(wallet.address)) throw new Error('آدرس فرستنده با کیف پول فعال مطابقت ندارد.')
+        if (tx.chainId && BigInt(tx.chainId) !== BigInt(CHAIN_ID)) throw new Error('Chain ID درخواست با DotOne مطابقت ندارد.')
+        const summary = `ارسال تراکنش روی DotOne؟\n\nبه: ${tx.to || 'ایجاد قرارداد'}\nمقدار: ${tx.value ? formatEther(BigInt(tx.value)) : '0'} DOTO\n\nداده قرارداد: ${tx.data ? String(tx.data).slice(0, 42) + '…' : 'ندارد'}`
+        if (!window.confirm(summary)) throw new Error('کاربر درخواست تراکنش را رد کرد.')
+        rpc = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+        const network = await rpc.getNetwork()
+        if (Number(network.chainId) !== CHAIN_ID) throw new Error('اتصال RPC روی شبکه اشتباه است.')
+        const { from: _from, chainId: _chainId, ...transaction } = tx
+        const signer = new EthersWallet(wallet.privateKey, rpc)
+        const sent = await signer.sendTransaction(transaction)
+        result = sent.hash
+      } else if (method === 'personal_sign') {
+        const first = String(args[0] ?? '')
+        const second = String(args[1] ?? '')
+        const address = isAddress(first) ? first : second
+        const message = isAddress(first) ? second : first
+        if (address && isAddress(address) && getAddress(address) !== getAddress(wallet.address)) throw new Error('درخواست امضا برای آدرس دیگری است.')
+        if (!window.confirm(`امضای پیام برای ${wallet.address}؟\n\n${message.slice(0, 500)}`)) throw new Error('کاربر امضای پیام را رد کرد.')
+        const signer = new EthersWallet(wallet.privateKey)
+        result = await signer.signMessage(/^0x([0-9a-fA-F]{2})*$/.test(message) ? Uint8Array.from(message.slice(2).match(/.{2}/g)?.map((byte: string) => parseInt(byte, 16)) || []) : message)
+      } else if (method === 'eth_signTypedData_v4') {
+        const address = String(args[0] ?? '')
+        if (getAddress(address) !== getAddress(wallet.address)) throw new Error('درخواست امضا برای آدرس دیگری است.')
+        const typed = typeof args[1] === 'string' ? JSON.parse(args[1]) : args[1]
+        if (!window.confirm(`امضای داده ساختاریافته برای ${wallet.address}؟\n\nدامنه: ${typed?.domain?.name || 'نامشخص'}\nنسخه: ${typed?.domain?.version || '—'}`)) throw new Error('کاربر امضای داده را رد کرد.')
+        const signer = new EthersWallet(wallet.privateKey)
+        const { EIP712Domain: _domainType, ...types } = typed.types || {}
+        result = await signer.signTypedData(typed.domain || {}, types, typed.message || {})
+      } else {
+        throw new Error(`این متد هنوز پشتیبانی نمی‌شود: ${method}`)
+      }
+      await kit.respondSessionRequest({ topic, response: { id, jsonrpc: '2.0', result } })
+      setWcStatus(`درخواست ${method} با تأیید کاربر انجام شد.`)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'درخواست انجام نشد.'
+      try { await kit.respondSessionRequest({ topic, response: { id, jsonrpc: '2.0', error: { code: message.includes('رد کرد') ? 4001 : -32000, message } } }) } catch { /* Session may have expired */ }
+      setWcStatus(message)
+    } finally {
+      if (rpc) await rpc.destroy()
+      setWcRequest(null)
+    }
+  }
+
   const toggleDappFavorite = (raw: string) => {
     try {
       const url = normalizeDappUrl(raw)
@@ -1038,7 +1247,20 @@ export default function App() {
           {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
           <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
           {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
-          <div className="dapp-connection-note"><ShieldCheck size={18}/><div><strong>اتصال امن کیف پول</strong><p>مرور و بازکردن DApp فعال است؛ اتصال مستقیم حساب و امضای درخواست‌های سایت هنوز به WalletConnect یا پل امن EIP-1193 نیاز دارد. هیچ سایتی در این نسخه به کلید خصوصی دسترسی ندارد.</p></div></div>
+          <div className="settings-card wc-connect-card">
+            <div className="settings-heading"><ShieldCheck size={19}/><div><strong>WalletConnect</strong><small>اتصال DAppها به DotOne Wallet</small></div><span>{wcReady ? 'آماده' : 'در حال اتصال'}</span></div>
+            <p className="muted">{wcStatus}</p>
+            <form className="chain-form" onSubmit={pairWalletConnect}>
+              <label className="field-label">WalletConnect Pairing URI</label>
+              <input className="field" value={wcUri} onChange={event => setWcUri(event.target.value)} placeholder="wc:…" autoComplete="off" spellCheck={false} required />
+              <button className="primary-btn full" type="submit" disabled={!wcReady || wcPairingBusy || !wcUri.trim()}>{wcPairingBusy ? 'در حال اتصال…' : 'اتصال به DApp'} <Globe size={17}/></button>
+            </form>
+            {wcProposal && <div className="settings-card"><h3>درخواست اتصال جدید</h3><p><strong>{wcProposal.params?.proposer?.metadata?.name || 'DApp'}</strong></p><p className="muted">{wcProposal.params?.proposer?.metadata?.url || 'آدرس اعلام نشده'}</p><p className="muted">این برنامه درخواست اتصال به شبکه DotOne با Chain ID 505 را دارد. قبل از تأیید، نام و دامنه برنامه را بررسی کن.</p><div className="settings-choice-row"><button className="choice-active" onClick={() => void approveWalletConnectProposal()} disabled={!wallet}>تأیید اتصال</button><button onClick={() => void rejectWalletConnectProposal()}>رد درخواست</button></div></div>}
+            {wcRequest && <div className="settings-card"><h3>درخواست امضا یا تراکنش</h3><p><strong>{wcRequest.params?.request?.method}</strong></p><p className="muted">{wcRequest.verifyContext?.verified?.origin || 'درخواست از DApp متصل‌شده'}</p><p className="muted">درخواست فقط پس از تأیید تو اجرا می‌شود. جزئیات تراکنش یا پیام را پیش از تأیید بررسی کن.</p><div className="settings-choice-row"><button className="choice-active" onClick={() => void respondWalletConnectRequest(true)} disabled={!wallet}>تأیید و اجرا</button><button onClick={() => void respondWalletConnectRequest(false)}>رد درخواست</button></div></div>}
+            <div className="dapp-section-heading"><h2>Connected Apps</h2><small>{wcSessions.length} connected</small></div>
+            {wcSessions.length ? wcSessions.map((session: any) => <div className="dapp-list-row" key={session.topic}><Globe size={17}/><span className="dapp-url-button">{session.peer?.metadata?.name || 'DApp'}<small>{session.peer?.metadata?.url || session.topic.slice(0, 12)}</small></span><button onClick={() => void disconnectWalletConnectSession(session.topic)} aria-label="Disconnect app"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز برنامه‌ای متصل نشده است.</div>}
+          </div>
+          <div className="dapp-connection-note"><ShieldCheck size={18}/><div><strong>امنیت اتصال</strong><p>کلید خصوصی در اختیار DApp قرار نمی‌گیرد. درخواست‌های امضا و انتقال وجه جداگانه تأیید می‌شوند. فقط شبکه DotOne (eip155:505) مجاز است.</p></div></div>
         </section>}
         {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
           <p className="eyebrow">DOTONE DEX V3</p><h1>Swap</h1>
@@ -1123,7 +1345,7 @@ export default function App() {
           {settingsPage === 'assets' && <section className="settings-card"><h2>Assets & Activity</h2><label className="settings-toggle-row"><span><strong>مخفی‌کردن موجودی‌های کوچک</strong><small>فقط روی نمایش فهرست دارایی‌ها اثر می‌گذارد.</small></span><input type="checkbox" checked={hideSmallBalances} onChange={e=>{setHideSmallBalances(e.target.checked);localStorage.setItem('dotone-hide-small',String(e.target.checked))}}/></label><div className="settings-line"><span>تاریخچه تراکنش</span><button onClick={()=>setActiveTab('activity')}>مشاهده Activity</button></div><div className="settings-line"><span>مدیریت توکن‌ها</span><button onClick={()=>setActiveTab('tokens')}>مدیریت Assets</button></div></section>}
           {settingsPage === 'subwallets' && <section className="settings-card"><h2>Subwallets</h2><p className="muted">مدیریت چند حساب هنوز به ذخیره‌سازی امن چندکیف‌پولی متصل نشده است؛ برای جلوگیری از ساخت حساب نمایشی، این قابلیت فعلاً غیرفعال است.</p><span className="feature-status">در حال توسعه</span></section>}
           {settingsPage === 'versions' && <section className="settings-card"><h2>Wallet Versions</h2><div className="settings-line"><span>نسخه رابط وب</span><strong>0.1.0</strong></div><div className="settings-line"><span>شبکه فعال</span><strong>DotOne · {CHAIN_ID}</strong></div><div className="settings-line"><span>RPC</span><strong>rpc.dotone.online</strong></div></section>}
-          {settingsPage === 'connected' && <section className="settings-card"><h2>Connected Apps</h2><p className="muted">اتصال DApp در حال حاضر در این نسخه پیاده‌سازی نشده است. هیچ سایتی بدون مجوز به کیف پول دسترسی ندارد.</p><span className="feature-status">هیچ برنامه‌ای متصل نیست</span><p className="dashboard-disclaimer">برای فعال‌سازی امن، باید اتصال EIP-1193، درخواست مجوز حساب و مدیریت نشست‌ها پیاده‌سازی و آزمایش شود.</p></section>}
+          {settingsPage === 'connected' && <section className="settings-card"><h2>Connected Apps</h2><p className="muted">مدیریت نشست‌های WalletConnect روی شبکه DotOne.</p>{wcSessions.length ? wcSessions.map((session: any) => <div className="settings-line" key={session.topic}><span>{session.peer?.metadata?.name || 'DApp'}<small>{session.peer?.metadata?.url || session.topic.slice(0, 12)}</small></span><button onClick={() => void disconnectWalletConnectSession(session.topic)}>قطع اتصال</button></div>) : <span className="feature-status">هیچ برنامه‌ای متصل نیست</span>}<p className="dashboard-disclaimer">فقط درخواست‌های خواندنی به‌صورت خودکار پاسخ داده می‌شوند؛ امضا و ارسال تراکنش نیازمند تأیید صریح کاربر است.</p></section>}
           {settingsPage === 'notifications' && <section className="settings-card"><h2>Notifications & Sounds</h2><label className="settings-toggle-row"><span><strong>اعلان‌ها</strong><small>ترجیح نمایش اعلان‌ها در این دستگاه</small></span><input type="checkbox" checked={notificationsEnabled} onChange={e=>{setNotificationsEnabled(e.target.checked);localStorage.setItem('dotone-notifications',String(e.target.checked))}}/></label><label className="settings-toggle-row"><span><strong>صداها</strong><small>ترجیح صدای رابط کاربری</small></span><input type="checkbox" checked={soundEnabled} onChange={e=>{setSoundEnabled(e.target.checked);localStorage.setItem('dotone-sounds',String(e.target.checked))}}/></label><p className="muted">این گزینه‌ها فعلاً ترجیحات محلی رابط هستند و اعلان پوش یا صدای تراکنش هنوز متصل نیست.</p></section>}
           {settingsPage === 'language' && <section className="settings-card"><h2>Language</h2><div className="settings-choice-row"><button className={walletLanguage==='fa'?'choice-active':''} onClick={()=>{setWalletLanguage('fa');localStorage.setItem('dotone-language','fa')}}>فارسی</button><button className={walletLanguage==='en'?'choice-active':''} onClick={()=>{setWalletLanguage('en');localStorage.setItem('dotone-language','en')}}>English</button></div><p className="muted">انتخاب زبان ذخیره می‌شود؛ ترجمه کامل همه صفحات در مرحله بعد تکمیل می‌شود.</p></section>}
           {settingsPage === 'help' && <section className="settings-card"><h2>Help & About</h2><div className="settings-line"><span>DotOne Wallet</span><strong>نسخه وب 0.1.0</strong></div><div className="settings-line"><span>Explorer</span><a href="https://dotscan.one" target="_blank" rel="noreferrer">DotScan</a></div><div className="settings-line"><span>Docs</span><a href="https://docs.dotone.online/developers/api-reference" target="_blank" rel="noreferrer">Developer API</a></div><p className="muted">این کیف پول مستقل است؛ قبل از انتقال دارایی، آدرس شبکه و جزئیات تراکنش را بررسی کن.</p></section>}
