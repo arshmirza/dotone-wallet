@@ -16,8 +16,8 @@
     "react-dom": "latest",
     "lucide-react": "latest",
     "ethers": "^6.15.0",
-    "@reown/walletkit": "^1.6.0",
-    "@walletconnect/core": "^2.21.0",
+    "@reown/walletkit": "1.6.0",
+    "@walletconnect/core": "2.25.0",
     "qrcode.react": "^4.2.0"
   },
   "devDependencies": {
