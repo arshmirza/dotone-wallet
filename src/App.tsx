@@ -752,7 +752,7 @@ export default function App() {
 
   const normalizeDappUrl = (raw: string) => {
     const value = raw.trim()
-    const withProtocol = /^https?:\\/\\//i.test(value) ? value : `https://${value}`
+    const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`
     const parsed = new URL(withProtocol)
     if (!['https:','http:'].includes(parsed.protocol)) throw new Error('فقط آدرس‌های HTTP یا HTTPS مجاز هستند.')
     if (parsed.protocol !== 'https:' && !['localhost','127.0.0.1'].includes(parsed.hostname)) throw new Error('برای امنیت، فقط سایت‌های HTTPS مجاز هستند.')
