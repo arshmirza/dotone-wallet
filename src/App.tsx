@@ -220,6 +220,8 @@ export default function App() {
   const [explorerError, setExplorerError] = useState('')
   const [lastActivity, setLastActivity] = useState(Date.now())
   const phraseRef = useRef<HTMLTextAreaElement>(null)
+  const activeWalletRef = useRef<ActiveWallet | null>(null)
+  activeWalletRef.current = wallet
 
   useEffect(() => {
     let alive = true
@@ -257,7 +259,7 @@ export default function App() {
               let result: unknown
               if (method === 'eth_chainId') result = '0x1f9'
               else if (method === 'net_version') result = String(CHAIN_ID)
-              else if (method === 'eth_accounts' || method === 'eth_requestAccounts') result = wallet ? [wallet.address] : []
+              else if (method === 'eth_accounts' || method === 'eth_requestAccounts') result = activeWalletRef.current ? [activeWalletRef.current.address] : []
               else {
                 rpc = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
                 result = await rpc.send(method, params.request.params ?? [])
