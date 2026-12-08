@@ -797,9 +797,11 @@ export default function App() {
       const required = requiredNamespaces.eip155 || {}
       const optional = optionalNamespaces.eip155 || {}
       const requestedChains = [...(required.chains || []), ...(optional.chains || [])]
+      const unsupportedRequiredChains = (required.chains || []).filter((chain: string) => chain !== WC_CHAIN)
+      if (unsupportedRequiredChains.length) throw new Error(`شبکه‌های ضروری پشتیبانی نمی‌شوند: ${unsupportedRequiredChains.join(', ')}`)
       if (requestedChains.length && !requestedChains.includes(WC_CHAIN)) throw new Error('این DApp شبکه DotOne (eip155:505) را درخواست نکرده است.')
       const supportedMethods = new Set([
-        'eth_sendTransaction','personal_sign','eth_signTypedData_v4','eth_chainId','eth_accounts','eth_requestAccounts',
+        'eth_sendTransaction','personal_sign','eth_signTypedData_v4','eth_chainId','eth_accounts','eth_requestAccounts','wallet_switchEthereumChain','wallet_addEthereumChain',
         'eth_getBalance','eth_call','eth_estimateGas','eth_gasPrice','eth_getTransactionCount','eth_getCode',
         'eth_getBlockByNumber','eth_getBlockByHash','eth_getTransactionByHash','eth_getTransactionReceipt',
         'eth_blockNumber','eth_getLogs','eth_feeHistory','eth_maxPriorityFeePerGas'
@@ -856,7 +858,11 @@ export default function App() {
     let rpc: JsonRpcProvider | undefined
     try {
       let result: unknown
-      if (method === 'eth_sendTransaction') {
+      if (method === 'wallet_switchEthereumChain' || method === 'wallet_addEthereumChain') {
+        const requestedChainId = args[0]?.chainId
+        if (!requestedChainId || BigInt(requestedChainId) !== BigInt(CHAIN_ID)) throw new Error('این کیف پول فقط شبکه DotOne با Chain ID 505 را پشتیبانی می‌کند.')
+        result = null
+      } else if (method === 'eth_sendTransaction') {
         const tx = args[0] || {}
         if (!tx.from || getAddress(String(tx.from)) !== getAddress(wallet.address)) throw new Error('آدرس فرستنده با کیف پول فعال مطابقت ندارد.')
         if (tx.chainId && BigInt(tx.chainId) !== BigInt(CHAIN_ID)) throw new Error('Chain ID درخواست با DotOne مطابقت ندارد.')
