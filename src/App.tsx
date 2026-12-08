@@ -200,6 +200,7 @@ export default function App() {
   const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
   const [dappError, setDappError] = useState('')
   const walletKitRef = useRef<any>(null)
+  const wcAutoPairStartedRef = useRef(false)
   const [wcReady, setWcReady] = useState(false)
   const [wcStatus, setWcStatus] = useState('در حال راه‌اندازی WalletConnect…')
   const [wcUri, setWcUri] = useState('')
@@ -290,6 +291,46 @@ export default function App() {
     void initializeWalletConnect()
     return () => { alive = false }
   }, [])
+
+  // Accept WalletConnect deep links such as https://wallet.example/wc?uri=wc:...
+  // The DApp must provide this redirect URL; this does not add the wallet to a DApp's picker.
+  useEffect(() => {
+    if (!wcReady || wcAutoPairStartedRef.current) return
+    const searchParams = new URLSearchParams(window.location.search)
+    const hashParams = new URLSearchParams(window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash)
+    const incomingUri = searchParams.get('uri') || searchParams.get('wc_uri') || hashParams.get('uri')
+    if (!incomingUri) return
+
+    wcAutoPairStartedRef.current = true
+    if (!incomingUri.startsWith('wc:')) {
+      setWcStatus('لینک برگشتی WalletConnect معتبر نیست؛ URI باید با wc: شروع شود.')
+      return
+    }
+
+    // Remove the one-time pairing URI from browser history after capturing it.
+    searchParams.delete('uri')
+    searchParams.delete('wc_uri')
+    hashParams.delete('uri')
+    const cleanSearch = searchParams.toString()
+    const cleanHash = hashParams.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${cleanHash ? `#${cleanHash}` : ''}`)
+
+    setActiveTab('dapps')
+    setWcPairingBusy(true)
+    setWcStatus('لینک اتصال دریافت شد؛ در حال ایجاد Pairing امن…')
+    void (async () => {
+      try {
+        const kit = walletKitRef.current
+        if (!kit) throw new Error('WalletConnect هنوز آماده نیست.')
+        await kit.pair({ uri: incomingUri })
+        setWcStatus('درخواست اتصال دریافت شد. برای اتصال، جزئیات DApp را بررسی و تأیید کن.')
+      } catch (error) {
+        setWcStatus(error instanceof Error ? error.message : 'دریافت درخواست WalletConnect ناموفق بود.')
+      } finally {
+        setWcPairingBusy(false)
+      }
+    })()
+  }, [wcReady])
 
   const nativeHoldingValue = balance !== null && nativePrice !== null
     ? Number(balance) * nativePrice
