@@ -236,7 +236,7 @@ export default function App() {
         const kit = await WalletKit.init({
           core,
           metadata: {
-            name: 'My DoTo Wallet',
+            name: 'DotOne Wallet',
             description: 'Secure Web3 wallet for DotOne Smart Chain',
             url: 'https://arshmirza.github.io/dotone-wallet/',
             icons: ['https://arshmirza.github.io/dotone-wallet/dotone-logo.png']
