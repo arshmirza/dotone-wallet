@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "DotOne Wallet",
+    "slug": "dotone-wallet",
+    "scheme": "dotonewallet",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "online.dotone.wallet",
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [{ "scheme": "dotonewallet", "host": "wc" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      ["expo-secure-store", { "configureAndroidBackup": true }]
+    ],
+    "extra": {
+      "chainId": 505,
+      "rpcUrl": "https://rpc.dotone.online",
+      "explorerUrl": "https://dotscan.one"
+    }
+  }
+}
