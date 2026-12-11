@@ -9,6 +9,17 @@ This branch's active Android scaffold is maintained in these files:
 
 The Vite web wallet at the repository root is separate and is not replaced by this mobile workspace.
 
+## Runtime and dependency baseline
+
+- Expo SDK: `55.x`
+- React Native: `0.83.10`
+- React: `19.2.0`
+- Node.js: `20.19.x` or newer supported by Expo SDK 55
+- Reown WalletKit: `1.6.0`
+- WalletConnect Core and React Native compatibility package: `2.25.0`
+
+Expo SDK 55 targets React Native 0.83 and React 19.2. The React Native compatibility package is aligned to 2.25.0 alongside WalletKit's WalletConnect dependency set. After installing dependencies, run `npx expo install --fix`, `npx expo-doctor`, and `npm run typecheck`; an Android build and device test are still required. No successful build is claimed by this commit.
+
 ## DotOne network
 
 - Chain ID: `505`
