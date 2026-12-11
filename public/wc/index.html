@@ -7,9 +7,10 @@
     <title>Opening DotOne Wallet…</title>
     <script>
       (function () {
-        // WalletConnect opens /wc?uri=...; GitHub Pages serves this
-        // static route and forwards the original query to the wallet app.
-        var walletUrl = new URL('../', window.location.href);
+        // WalletConnect opens /wc?uri=...; forward the original request
+        // to the app root without losing the URI or any return parameters.
+        var walletUrl = new URL(window.location.href);
+        walletUrl.pathname = walletUrl.pathname.replace(/\/wc\/?$/, '/');
         walletUrl.search = window.location.search;
         walletUrl.hash = window.location.hash;
         window.location.replace(walletUrl.href);
