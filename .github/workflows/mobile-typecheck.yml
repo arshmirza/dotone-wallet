@@ -32,6 +32,13 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npx expo prebuild --platform android --no-install
+      - name: Align generated Android Kotlin version
+        run: |
+          echo "Kotlin version before patch:"
+          grep -n "kotlinVersion" android/build.gradle || true
+          sed -i "s/1\\.9\\.24/1.9.25/g" android/build.gradle
+          echo "Kotlin version after patch:"
+          grep -n "kotlinVersion" android/build.gradle
       - name: Build Android debug APK
         working-directory: mobile/app/android
         run: ./gradlew assembleDebug --no-daemon
