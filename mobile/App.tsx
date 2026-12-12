@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Core } from '@walletconnect/core';
 import { WalletKit } from '@reown/walletkit';
 
-const PROJECT_ID = 'f0a9dacb9aee292f636bd5c4c5fb38de';
+const PROJECT_ID = '6cec24c8c5d669d5540e2695391ba3a3';
 const CHAIN_ID = 505;
 const CHAIN = `eip155:${CHAIN_ID}`;
 const RPC_URL = 'https://rpc.dotone.online';
