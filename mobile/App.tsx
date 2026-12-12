@@ -36,6 +36,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [incomingUri, setIncomingUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingProposal, setPendingProposal] = useState<any>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -45,8 +46,11 @@ export default function App() {
         const kit = await WalletKit.init({ core, metadata: METADATA });
         if (!mounted) return;
         kitRef.current = kit;
-        kit.on('session_proposal', () => {
-          if (mounted) setStatus('درخواست اتصال دریافت شد؛ مرحله بررسی مجوزها در حال آماده‌سازی است.');
+        kit.on('session_proposal', (proposal: any) => {
+          if (!mounted) return;
+          setPendingProposal(proposal);
+          const dappName = proposal?.params?.proposer?.metadata?.name ?? 'DApp ناشناس';
+          setStatus(`درخواست اتصال از ${dappName} دریافت شد. قبل از هرگونه دسترسی، جزئیات را بررسی کنید.`);
         });
         kit.on('session_delete', () => {
           if (mounted) setStatus('نشست DApp قطع شد.');
@@ -80,6 +84,23 @@ export default function App() {
       setStatus('Pairing ثبت شد؛ منتظر پیشنهاد نشست DApp هستیم. هیچ دسترسی‌ای بدون تأیید کاربر صادر نمی‌شود.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'اتصال به DApp ناموفق بود.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rejectProposal = async () => {
+    if (!kitRef.current || !pendingProposal || busy) return;
+    setBusy(true);
+    try {
+      await kitRef.current.rejectSession({
+        id: pendingProposal.id,
+        reason: { code: 5000, message: 'User rejected' },
+      });
+      setPendingProposal(null);
+      setStatus('درخواست اتصال رد شد. هیچ دسترسی‌ای به DApp داده نشد.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'رد درخواست اتصال ناموفق بود.');
     } finally {
       setBusy(false);
     }
@@ -121,6 +142,19 @@ export default function App() {
             </>
           ) : <Text style={styles.muted}>در انتظار لینک dotonewallet://wc یا لینک حاوی پارامتر uri.</Text>}
         </View>
+        {pendingProposal ? (
+          <View style={styles.panel}>
+            <Text style={styles.heading}>بررسی درخواست اتصال</Text>
+            <Text style={styles.body}>سایت: {pendingProposal?.params?.proposer?.metadata?.name ?? 'نامشخص'}</Text>
+            <Text style={styles.body}>آدرس: {pendingProposal?.params?.proposer?.metadata?.url ?? 'نامشخص'}</Text>
+            <Text style={styles.body}>وضعیت تأیید سایت: {pendingProposal?.verifyContext?.verified?.validation ?? 'نامشخص'}</Text>
+            <Text style={styles.body}>زنجیره‌های درخواستی: {JSON.stringify(pendingProposal?.params?.requiredNamespaces?.eip155?.chains ?? pendingProposal?.params?.optionalNamespaces?.eip155?.chains ?? [])}</Text>
+            <Text style={styles.body}>روش‌های درخواستی: {JSON.stringify(pendingProposal?.params?.requiredNamespaces?.eip155?.methods ?? pendingProposal?.params?.optionalNamespaces?.eip155?.methods ?? [])}</Text>
+            <Text style={styles.muted}>تأیید اتصال تا زمان ایجاد یا واردکردن حساب و آماده‌شدن کنترل‌های امنیتی غیرفعال است.</Text>
+            <Button title="رد درخواست اتصال" onPress={rejectProposal} disabled={busy} color="#b94b4b" />
+            <Button title="تأیید اتصال (فعلاً غیرفعال)" onPress={() => undefined} disabled color="#65705e" />
+          </View>
+        ) : null}
         <View style={styles.panel}>
           <Text style={styles.heading}>امنیت کلیدها</Text>
           <Text style={styles.body}>کلید خصوصی در این نسخه هنوز ساخته یا ذخیره نمی‌شود. ذخیره‌سازی نسخه نهایی باید با Android Keystore و احراز هویت دستگاه انجام شود؛ PIN چهاررقمی به‌تنهایی کلید رمزنگاری نخواهد بود.</Text>
