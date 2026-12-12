@@ -47,6 +47,9 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
   useEffect(() => {
     let alive = true
     let kit: any
+    let onProposal: ((event: Proposal) => void) | undefined
+    let onRequest: ((event: RequestEvent) => void) | undefined
+    let onDelete: (() => void) | undefined
     const initialize = async () => {
       try {
         const core = new Core({ projectId: PROJECT_ID })
@@ -61,13 +64,13 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         })
         if (!alive) return
         kitRef.current = kit
-        const onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError('') } }
-        const onRequest = (event: RequestEvent) => {
+        onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError('') } }
+        onRequest = (event: RequestEvent) => {
           const method = event?.params?.request?.method
           if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) setPendingRequest(event)
           else if (alive) void respondToReadRequest(kit, event)
         }
-        const onDelete = () => { if (alive) refreshSessions() }
+        onDelete = () => { if (alive) refreshSessions() }
         kit.on('session_proposal', onProposal)
         kit.on('session_request', onRequest)
         kit.on('session_delete', onDelete)
@@ -78,7 +81,15 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
       }
     }
     void initialize()
-    return () => { alive = false; kitRef.current = null }
+    return () => {
+      alive = false
+      if (kit) {
+        if (onProposal) kit.off?.('session_proposal', onProposal)
+        if (onRequest) kit.off?.('session_request', onRequest)
+        if (onDelete) kit.off?.('session_delete', onDelete)
+      }
+      kitRef.current = null
+    }
   }, [])
 
   async function respondToReadRequest(kit: any, event: RequestEvent) {
