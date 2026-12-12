@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { C, NET } from './theme';
 import * as X from './chain';
@@ -122,6 +122,19 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
     } catch (e: any) { respond(id, null, { code: e.code || -32603, message: e.shortMessage || e.message || 'Request failed' }); }
   };
 
+  const handleNavigation = (request: { url: string }) => {
+    const raw = request.url;
+    try {
+      const parsed = new URL(raw);
+      const wcUri = parsed.searchParams.get('uri');
+      if (wcUri?.startsWith('wc:')) {
+        void Linking.openURL(raw).catch(() => Alert.alert('Wallet app unavailable', 'No installed app can handle this WalletConnect link.'));
+        return false;
+      }
+      return parsed.protocol === 'https:' || parsed.protocol === 'about:';
+    } catch { return false; }
+  };
+
   const shortcuts = [
     { label: 'Chainlist', url: 'https://chainlist.org' },
     { label: 'DotOne Swap', url: 'https://swap.dotone.online/trade' },
@@ -143,7 +156,9 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
       onMessage={onMessage} injectedJavaScriptBeforeContentLoaded={BRIDGE}
       javaScriptEnabled domStorageEnabled sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       mixedContentMode="never" allowsBackForwardNavigationGestures
-      onShouldStartLoadWithRequest={(req: any) => req.url === 'about:blank' || req.url.startsWith('https://')}
+      onShouldStartLoadWithRequest={handleNavigation}
+      onOpenWindow={({ nativeEvent }: any) => { try { const next = new URL(nativeEvent.targetUrl); if (next.protocol === 'https:') { setUrl(next.toString()); setInput(next.toString()); setConnected(false); } } catch { Alert.alert('Blocked popup', 'Only secure HTTPS pages can be opened.'); } }}
+      setSupportMultipleWindows={false}
       onError={() => { setLoading(false); setError('Could not load this page. Check your connection.'); }}
       style={b.web} />
     <View style={b.footer}><Text style={b.footerText}>DotOne · Chain ID 505</Text><Text style={b.footerAddress}>{me.slice(0, 8)}…{me.slice(-6)}</Text><Pressable onPress={() => { setConnected(false); web.current?.injectJavaScript("window.ethereum && (window.ethereum.selectedAddress = null); window.__dotoneEmit && window.__dotoneEmit('accountsChanged', []); true;"); setError('Wallet disconnected from the current DApp.'); }}><Text style={b.disconnect}>Disconnect</Text></Pressable></View>
