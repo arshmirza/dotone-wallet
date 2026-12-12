@@ -1,0 +1,25 @@
+name: Mobile app typecheck
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/app/**"
+      - ".github/workflows/mobile-typecheck.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/app/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
