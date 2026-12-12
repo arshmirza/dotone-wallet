@@ -891,3 +891,22 @@ input,textarea,.field,.field-label{
 .receive-asset-choice:active{transform:scale(.99);border-color:var(--accent,#9BFF35)}
 .receive-token-contract{margin:12px 0 0;font-size:11px;color:var(--muted,#9eafa1);overflow-wrap:anywhere}
 .receive-token-contract span{direction:ltr;unicode-bidi:plaintext}
+
+
+/* WalletConnect WalletKit pairing and request approval */
+.wc-panel{margin-top:22px;padding:16px;border:1px solid rgba(155,255,53,.18);border-radius:20px;background:rgba(155,255,53,.035)}
+.wc-uri-input{width:100%;min-height:88px;direction:ltr;text-align:left;resize:vertical;font-family:ui-monospace,monospace;font-size:11px!important;overflow-wrap:anywhere}
+.wc-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.wc-actions .primary-btn,.wc-actions .secondary-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+.wc-status{display:flex;align-items:center;gap:8px;margin:13px 0 0;font-size:12px;color:var(--muted,#9eafa1)}
+.wc-status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent,#9bff35);box-shadow:0 0 10px rgba(155,255,53,.45)}
+.wc-card-title{display:flex;align-items:center;gap:8px;color:var(--accent,#9bff35);font-weight:750;margin-bottom:10px}
+.wc-request-data{max-height:190px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;border-radius:11px;background:rgba(0,0,0,.22);color:var(--text,#f4fff5);font-size:10px}
+.wc-session-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line,#2d3b30)}
+.wc-session-row>div{display:grid;gap:4px;min-width:0}
+.wc-session-row strong{font-size:13px;color:var(--text,#f4fff5)}
+.wc-session-row small{font-size:10px;color:var(--muted,#9eafa1);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.wc-disconnect{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,90,90,.22);border-radius:12px;background:transparent;color:#ff8585;flex:0 0 auto}
+.wc-security-footnote{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;color:var(--muted,#9eafa1);font-size:11px;line-height:1.9}
+.wc-security-footnote svg{flex:0 0 auto;color:var(--accent,#9bff35);margin-top:3px}
+@media(max-width:480px){.wc-panel{padding:12px}.wc-actions>*{flex:1}.wc-request-data{font-size:9px}}
