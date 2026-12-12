@@ -6,6 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { C, NET } from './theme';
 import * as X from './chain';
 import DappBrowser from './DappBrowser';
+import { initializeWalletKit, pairWalletConnect } from './WalletKitManager';
 
 const auth = async (why: string) => (!(await LA.isEnrolledAsync()) ? true : (await LA.authenticateAsync({ promptMessage: why })).success);
 const Btn = ({ t, onPress, ghost, off }: any) => (
@@ -79,6 +80,19 @@ function Onboard({ done }: any) {
 function Main({ phrase, wiped }: any) {
   const [tab, setTab] = useState('home'); const [modal, setModal] = useState('');
   const me = React.useMemo(() => X.addressOf(phrase), [phrase]);
+  useEffect(() => {
+    void initializeWalletKit(phrase, me).catch((e: any) => Alert.alert('WalletKit', e?.message || 'WalletConnect initialization failed.'));
+    const handleUrl = (raw: string | null) => {
+      if (!raw) return;
+      try {
+        const uri = new URL(raw).searchParams.get('uri');
+        if (uri?.startsWith('wc:')) void pairWalletConnect(uri, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
+      } catch { /* Ignore unrelated app links. */ }
+    };
+    void Linking.getInitialURL().then(handleUrl);
+    const subscription = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    return () => subscription.remove();
+  }, [phrase, me]);
   const [d, setD] = useState<any>({}); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setBusy(true);

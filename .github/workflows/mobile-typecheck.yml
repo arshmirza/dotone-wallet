@@ -1,6 +1,10 @@
 name: Mobile app typecheck
 
 on:
+  pull_request:
+    paths:
+      - "mobile/app/**"
+      - ".github/workflows/mobile-typecheck.yml"
   push:
     branches: [main]
     paths:

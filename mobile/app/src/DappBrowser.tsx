@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { WebView } from 'react-native-webview';
 import { C, NET } from './theme';
 import * as X from './chain';
+import { pairWalletConnect } from './WalletKitManager';
 
 const BRIDGE = `
 (function () {
@@ -66,6 +67,8 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+
+
   const go = () => {
     let target = input.trim();
     if (!/^https:\/\//i.test(target)) target = 'https://' + target;
@@ -122,6 +125,23 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
     } catch (e: any) { respond(id, null, { code: e.code || -32603, message: e.shortMessage || e.message || 'Request failed' }); }
   };
 
+  const handleNavigation = (request: { url: string }) => {
+    const raw = request.url;
+    if (raw.startsWith('wc:')) {
+      void pairWalletConnect(raw, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
+      return false;
+    }
+    try {
+      const parsed = new URL(raw);
+      const wcUri = parsed.searchParams.get('uri');
+      if (wcUri?.startsWith('wc:')) {
+        void pairWalletConnect(wcUri, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
+        return false;
+      }
+      return parsed.protocol === 'https:' || parsed.protocol === 'about:';
+    } catch { return false; }
+  };
+
   const shortcuts = [
     { label: 'Chainlist', url: 'https://chainlist.org' },
     { label: 'DotOne Swap', url: 'https://swap.dotone.online/trade' },
@@ -143,7 +163,9 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
       onMessage={onMessage} injectedJavaScriptBeforeContentLoaded={BRIDGE}
       javaScriptEnabled domStorageEnabled sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       mixedContentMode="never" allowsBackForwardNavigationGestures
-      onShouldStartLoadWithRequest={(req: any) => req.url === 'about:blank' || req.url.startsWith('https://')}
+      onShouldStartLoadWithRequest={handleNavigation}
+      onOpenWindow={({ nativeEvent }: any) => { try { const next = new URL(nativeEvent.targetUrl); if (next.protocol === 'https:') { setUrl(next.toString()); setInput(next.toString()); setConnected(false); } } catch { Alert.alert('Blocked popup', 'Only secure HTTPS pages can be opened.'); } }}
+      setSupportMultipleWindows={false}
       onError={() => { setLoading(false); setError('Could not load this page. Check your connection.'); }}
       style={b.web} />
     <View style={b.footer}><Text style={b.footerText}>DotOne · Chain ID 505</Text><Text style={b.footerAddress}>{me.slice(0, 8)}…{me.slice(-6)}</Text><Pressable onPress={() => { setConnected(false); web.current?.injectJavaScript("window.ethereum && (window.ethereum.selectedAddress = null); window.__dotoneEmit && window.__dotoneEmit('accountsChanged', []); true;"); setError('Wallet disconnected from the current DApp.'); }}><Text style={b.disconnect}>Disconnect</Text></Pressable></View>

@@ -16,7 +16,7 @@ jobs:
       - name: Extract Expo project
         run: |
           mkdir -p mobile/app
-          unzip -o mobile/dotone-wallet-expo-source-v0.3.1.zip -d mobile/app
+          if [ ! -f mobile/app/src/App.tsx ]; then unzip -o mobile/dotone-wallet-expo-source-v0.3.1.zip -d mobile/app; fi
           test -f mobile/app/package.json
           test -f mobile/app/src/App.tsx
       - name: Commit expanded source
