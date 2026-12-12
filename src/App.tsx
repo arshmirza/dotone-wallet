@@ -668,11 +668,7 @@ export default function App() {
       setDappRecent(recent)
       localStorage.setItem('dotone-dapp-recent',JSON.stringify(recent))
       setDappUrl(url)
-      if (window.ReactNativeWebView?.postMessage) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'DOTONE_OPEN_DAPP', url }))
-      } else {
-        setDappCurrentUrl(url)
-      }
+      setDappCurrentUrl(url)
     } catch (error) {
       setDappError(error instanceof Error ? error.message : 'آدرس سایت معتبر نیست.')
     }
