@@ -21,7 +21,12 @@
     "react-native-get-random-values": "~1.11.0",
     "ethers": "^6.13.4",
     "expo-crypto": "~14.0.2",
-    "react-native-webview": "13.12.5"
+    "react-native-webview": "13.12.5",
+    "@reown/walletkit": "1.6.0",
+    "@walletconnect/core": "2.25.0",
+    "@walletconnect/utils": "2.25.0",
+    "@walletconnect/react-native-compat": "2.25.0",
+    "expo-application": "~6.0.2"
   },
   "devDependencies": {
     "typescript": "~5.3.3",
