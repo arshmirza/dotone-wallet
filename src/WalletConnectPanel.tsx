@@ -45,27 +45,6 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
   }
 
   useEffect(() => {
-    const receiveNativeUri = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail
-      if (typeof detail === 'string' && detail.startsWith('wc:')) {
-        setUri(detail)
-        void pairNativeUri(detail)
-      }
-    }
-    window.addEventListener('dotone:native-walletconnect-uri', receiveNativeUri)
-    return () => window.removeEventListener('dotone:native-walletconnect-uri', receiveNativeUri)
-  }, [])
-
-  async function pairNativeUri(value: string) {
-    if (!kitRef.current) { setError('WalletKit هنوز آماده نشده است.'); return }
-    try {
-      await kitRef.current.pair({ uri: value })
-      setStatus('درخواست اتصال از مرورگر داخلی دریافت شد؛ منتظر تأیید DApp هستیم.')
-      setError('')
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
-  }
-
-  useEffect(() => {
     let alive = true
     let kit: any
     let onProposal: ((event: Proposal) => void) | undefined
@@ -85,10 +64,10 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         })
         if (!alive) return
         kitRef.current = kit
-        onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError(''); window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'DOTONE_SHOW_WALLET_APPROVAL' })) } }
+        onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError('') } }
         onRequest = (event: RequestEvent) => {
           const method = event?.params?.request?.method
-          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) { setPendingRequest(event); window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'DOTONE_SHOW_WALLET_APPROVAL' })) }
+          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) setPendingRequest(event)
           else if (alive) void respondToReadRequest(kit, event)
         }
         onDelete = () => { if (alive) refreshSessions() }
