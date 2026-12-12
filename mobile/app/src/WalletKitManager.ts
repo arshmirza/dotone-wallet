@@ -78,7 +78,7 @@ async function handleProposal(event: any) {
         await kit.approveSession({ id: event.id, namespaces });
         Alert.alert('متصل شد', appName + ' اکنون به حساب عمومی شما روی DotOne دسترسی دارد.');
       } catch (error: any) {
-        try { await kit.rejectSession({ id: event.id, reason: getSdkError('UNSUPPORTED_CHAINS') }); } catch {}
+        try { await kit.rejectSession({ id: event.id, reason: getSdkError('USER_REJECTED') }); } catch {}
         Alert.alert('اتصال ناموفق', error?.message || 'این DApp شبکه پشتیبانی‌شده‌ای درخواست نکرده است.');
       }
     }}
@@ -108,9 +108,9 @@ async function handleRequest(event: any) {
       case 'personal_sign': {
         const [first,second] = request.params || [];
         const firstIsAddress = typeof first === 'string' && first.toLowerCase() === activeWallet.address.toLowerCase();
-        const address = firstIsAddress ? first : second;
+        const requestedAddress = firstIsAddress ? first : second;
         const message = firstIsAddress ? second : first;
-        if (typeof address === 'string' && address.startsWith('0x') && address.length === 42 && address.toLowerCase() !== activeWallet.address.toLowerCase()) throw new Error('آدرس درخواست با حساب فعال مطابقت ندارد.');
+        if (typeof requestedAddress !== 'string' || requestedAddress.toLowerCase() !== activeWallet.address.toLowerCase()) throw new Error('آدرس درخواست با حساب فعال مطابقت ندارد.');
         const ok = await confirm('تأیید امضای پیام', 'سایت: ' + (event.verifyContext?.verified?.origin || 'DApp متصل') + '\n\nاین امضا تراکنش مالی نیست؛ متن را بررسی کنید:\n' + String(message).slice(0,300));
         if (!ok) throw Object.assign(new Error('کاربر درخواست امضا را رد کرد.'), { code: 4001 });
         result = await X.dappSignMessage(activeWallet.phrase, String(message)); break;
