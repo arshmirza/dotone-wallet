@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { C, NET } from './theme';
 import * as X from './chain';
+import { initializeWalletKit, pairWalletConnect } from './WalletKitManager';
 
 const BRIDGE = `
 (function () {
@@ -66,6 +67,20 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    void initializeWalletKit(phrase, me).catch((e: any) => setError(e?.message || 'WalletKit initialization failed.'));
+    const receiveLink = (raw: string | null) => {
+      if (!raw) return;
+      try {
+        const uri = new URL(raw).searchParams.get('uri');
+        if (uri?.startsWith('wc:')) void pairWalletConnect(uri, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
+      } catch { /* Ignore unrelated app links. */ }
+    };
+    void Linking.getInitialURL().then(receiveLink);
+    const subscription = Linking.addEventListener('url', ({ url }) => receiveLink(url));
+    return () => subscription.remove();
+  }, [phrase, me]);
+
   const go = () => {
     let target = input.trim();
     if (!/^https:\/\//i.test(target)) target = 'https://' + target;
@@ -124,11 +139,15 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
 
   const handleNavigation = (request: { url: string }) => {
     const raw = request.url;
+    if (raw.startsWith('wc:')) {
+      void pairWalletConnect(raw, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
+      return false;
+    }
     try {
       const parsed = new URL(raw);
       const wcUri = parsed.searchParams.get('uri');
       if (wcUri?.startsWith('wc:')) {
-        void Linking.openURL(raw).catch(() => Alert.alert('Wallet app unavailable', 'No installed app can handle this WalletConnect link.'));
+        void pairWalletConnect(wcUri, phrase, me).catch((e: any) => Alert.alert('WalletConnect', e?.message || 'Pairing failed.'));
         return false;
       }
       return parsed.protocol === 'https:' || parsed.protocol === 'about:';
