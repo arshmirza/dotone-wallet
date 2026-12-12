@@ -45,6 +45,27 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
   }
 
   useEffect(() => {
+    const receiveNativeUri = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail
+      if (typeof detail === 'string' && detail.startsWith('wc:')) {
+        setUri(detail)
+        void pairNativeUri(detail)
+      }
+    }
+    window.addEventListener('dotone:native-walletconnect-uri', receiveNativeUri)
+    return () => window.removeEventListener('dotone:native-walletconnect-uri', receiveNativeUri)
+  }, [])
+
+  async function pairNativeUri(value: string) {
+    if (!kitRef.current) { setError('WalletKit هنوز آماده نشده است.'); return }
+    try {
+      await kitRef.current.pair({ uri: value })
+      setStatus('درخواست اتصال از مرورگر داخلی دریافت شد؛ منتظر تأیید DApp هستیم.')
+      setError('')
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+  }
+
+  useEffect(() => {
     let alive = true
     let kit: any
     let onProposal: ((event: Proposal) => void) | undefined
