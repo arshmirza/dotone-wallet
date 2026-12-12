@@ -20,7 +20,7 @@ const METHODS = [
 ];
 
 const storage = {
-  getKeys: async () => AsyncStorage.getAllKeys(),
+  getKeys: async () => Array.from(await AsyncStorage.getAllKeys()),
   getEntries: async <T = any>(): Promise<[string,T][]> => {
     const keys = await AsyncStorage.getAllKeys();
     const values = await AsyncStorage.multiGet(keys);
