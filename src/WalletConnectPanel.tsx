@@ -3,7 +3,7 @@ import { Core } from '@walletconnect/core'
 import { WalletKit } from '@reown/walletkit'
 import { buildApprovedNamespaces, getSdkError } from '@walletconnect/utils'
 import { JsonRpcProvider, Wallet as EthersWallet, getAddress, getBytes, isHexString } from 'ethers'
-import { Copy, Link2, ShieldCheck, Unplug, XCircle } from 'lucide-react'
+import { Copy, Link2, ShieldCheck, Unplug } from 'lucide-react'
 
 const PROJECT_ID = '6cec24c8c5d669d5540e2695391ba3a3'
 const CHAIN_ID = 505
@@ -61,18 +61,16 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         })
         if (!alive) return
         kitRef.current = kit
-        kit.on('session_proposal', (event: Proposal) => {
-          if (alive) { setProposal(event); setError('') }
-        })
-        kit.on('session_request', (event: RequestEvent) => {
+        const onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError('') } }
+        const onRequest = (event: RequestEvent) => {
           const method = event?.params?.request?.method
-          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) {
-            setPendingRequest(event)
-          } else if (alive) {
-            void respondToReadRequest(kit, event)
-          }
-        })
-        kit.on('session_delete', () => { if (alive) refreshSessions() })
+          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) setPendingRequest(event)
+          else if (alive) void respondToReadRequest(kit, event)
+        }
+        const onDelete = () => { if (alive) refreshSessions() }
+        kit.on('session_proposal', onProposal)
+        kit.on('session_request', onRequest)
+        kit.on('session_delete', onDelete)
         refreshSessions()
         setStatus('WalletKit آماده است؛ URI را وارد کن یا از DApp درخواست اتصال بفرست.')
       } catch (e) {
@@ -172,7 +170,8 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         const [requestedAddress, typedDataRaw] = request.params
         if (getAddress(requestedAddress) !== getAddress(identityRef.current.address)) throw new Error('آدرس درخواست‌شده با حساب فعال یکسان نیست.')
         const typedData = typeof typedDataRaw === 'string' ? JSON.parse(typedDataRaw) : typedDataRaw
-        const { EIP712Domain: _domain, ...types } = typedData.types || {}
+        const types = { ...(typedData.types || {}) }
+        delete types.EIP712Domain
         result = await signer.signTypedData(typedData.domain, types, typedData.message)
       } else if (method === 'eth_sendTransaction') {
         const tx = request.params?.[0] || {}
