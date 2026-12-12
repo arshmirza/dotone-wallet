@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "DotOne Wallet",
+    "slug": "dotone-wallet",
+    "scheme": "dotonewallet",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": { "package": "online.dotone.wallet", "usesCleartextTraffic": false },
+    "plugins": ["react-native-webview"]
+  }
+}
