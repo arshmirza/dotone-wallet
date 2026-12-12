@@ -25,10 +25,10 @@ export default function App() {
     const subscription = Linking.addEventListener('url', ({ url }) => {
       const uri = extractWalletUri(url);
       if (uri) deliverWalletUri(uri);
-      setDappVisible(false);
+      if (dappUrl) setDappVisible(true);
     });
     return () => subscription.remove();
-  }, [deliverWalletUri]);
+  }, [deliverWalletUri, dappUrl]);
 
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -42,6 +42,7 @@ export default function App() {
   const onWalletMessage = (event: WebViewMessageEvent) => {
     try {
       const message = JSON.parse(event.nativeEvent.data);
+      if (message?.type === 'DOTONE_SHOW_WALLET_APPROVAL') { setDappVisible(false); return; }
       if (message?.type !== 'DOTONE_OPEN_DAPP' || typeof message.url !== 'string') return;
       const url = new URL(message.url);
       if (url.protocol !== 'https:') return;
@@ -53,7 +54,7 @@ export default function App() {
     const uri = extractWalletUri(request.url);
     if (uri) {
       deliverWalletUri(uri);
-      void Linking.openURL(request.url).catch(() => deliverWalletUri(uri));
+      setDappVisible(false);
       return false;
     }
     try { const url = new URL(request.url); return url.protocol === 'https:' || url.protocol === 'about:'; }
@@ -63,7 +64,7 @@ export default function App() {
   return <SafeAreaView style={styles.root}>
     <StatusBar barStyle="light-content" backgroundColor="#080d09" />
     <View style={styles.header}>
-      {dappVisible ? <TouchableOpacity onPress={() => setDappVisible(false)}><Text style={styles.back}>‹ کیف پول</Text></TouchableOpacity> : <Text style={styles.brand}>DOTONE WALLET</Text>}
+      {dappVisible ? <TouchableOpacity onPress={() => setDappVisible(false)}><Text style={styles.back}>‹ کیف پول</Text></TouchableOpacity> : dappUrl ? <TouchableOpacity onPress={() => setDappVisible(true)}><Text style={styles.back}>بازگشت به DApp ›</Text></TouchableOpacity> : <Text style={styles.brand}>DOTONE WALLET</Text>}
       {dappVisible && <Text numberOfLines={1} style={styles.domain}>{domain}</Text>}
     </View>
     <WebView ref={walletRef} source={{uri:WALLET_URL}} onMessage={onWalletMessage} javaScriptEnabled domStorageEnabled sharedCookiesEnabled thirdPartyCookiesEnabled setSupportMultipleWindows={false} originWhitelist={['https://*']} style={[styles.webview,dappVisible&&styles.hidden]} />
