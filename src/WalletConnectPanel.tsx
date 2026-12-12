@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Core } from '@walletconnect/core'
 import { WalletKit } from '@reown/walletkit'
 import { buildApprovedNamespaces, getSdkError } from '@walletconnect/utils'
@@ -212,9 +212,8 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
 
-  const cardStyle: React.CSSProperties = { border: '1px solid var(--line,#2d3b30)', background: 'var(--card,#1b241d)', borderRadius: 16, padding: 14, marginTop: 12 }
-  const actionStyle: React.CSSProperties = { border: 0, borderRadius: 12, padding: '11px 14px', fontWeight: 700, cursor: 'pointer' }
-
+  const cardStyle: CSSProperties = { border: '1px solid var(--line,#2d3b30)', background: 'var(--card,#1b241d)', borderRadius: 16, padding: 14, marginTop: 12 }
+  
   return <section className="wc-panel" dir="rtl">
     <div className="dapp-section-heading"><h2>اتصال WalletConnect</h2><small>WalletKit · DotOne 505</small></div>
     <p className="muted">URI اتصال DApp را اینجا وارد کن. فقط درخواست‌های شبکه DotOne پذیرفته می‌شوند.</p>
