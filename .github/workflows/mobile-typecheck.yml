@@ -1,4 +1,4 @@
-name: Mobile app typecheck
+name: Android app validation
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  typecheck:
+  android-validation:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,5 +25,19 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/app/package.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build Android debug APK
+        working-directory: mobile/app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dotone-wallet-android-debug
+          path: mobile/app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
