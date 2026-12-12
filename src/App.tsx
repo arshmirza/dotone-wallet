@@ -193,6 +193,8 @@ export default function App() {
   const [swapError, setSwapError] = useState('')
   const [swapHash, setSwapHash] = useState('')
   const [dappUrl, setDappUrl] = useState('https://swap.dotone.online/trade')
+  const [dappCurrentUrl, setDappCurrentUrl] = useState('')
+  const [dappFrameVersion, setDappFrameVersion] = useState(0)
   const [dappRecent, setDappRecent] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-recent') || '[]') as string[] } catch { return [] } })
   const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
   const [dappError, setDappError] = useState('')
@@ -665,7 +667,8 @@ export default function App() {
       const recent = [url,...dappRecent.filter(item=>item!==url)].slice(0,8)
       setDappRecent(recent)
       localStorage.setItem('dotone-dapp-recent',JSON.stringify(recent))
-      window.open(url,'_blank','noopener,noreferrer')
+      setDappUrl(url)
+      setDappCurrentUrl(url)
     } catch (error) {
       setDappError(error instanceof Error ? error.message : 'آدرس سایت معتبر نیست.')
     }
@@ -1003,21 +1006,34 @@ export default function App() {
         </section>}
         {activeTab === 'dapps' && <section className="dashboard-tab-page dapp-page" dir="rtl">
           <p className="eyebrow">DOTONE DAPP HUB</p><h1>DApp Browser</h1>
-          <p className="muted">برنامه‌های غیرمتمرکز را از اینجا پیدا و باز کن. برای امنیت، هر سایت در زبانه جداگانه مرورگر باز می‌شود.</p>
+          <p className="muted">سایت‌های غیرمتمرکز داخل محیط کیف پول باز می‌شوند؛ درخواست‌های WalletConnect روی همین صفحه نمایش داده می‌شوند.</p>
           <form className="dapp-address-bar" onSubmit={event=>{event.preventDefault();openDapp(dappUrl)}}>
             <Globe size={19}/><input aria-label="DApp URL" value={dappUrl} onChange={event=>setDappUrl(event.target.value)} placeholder="https://dapp.example"/><button type="submit" aria-label="Open DApp"><ArrowUpRight size={19}/></button>
           </form>
           {dappError && <div className="notice" role="alert">{dappError}</div>}
-          <div className="dapp-section-heading"><h2>DotOne Ecosystem</h2><small>Official links</small></div>
-          <div className="dapp-cards">
-            <article className="dapp-card"><span className="dapp-icon"><Activity size={23}/></span><div><strong>DotOne Swap</strong><small>مبادله توکن‌ها روی DotOne</small><code>swap.dotone.online</code></div><button onClick={()=>openDapp('https://swap.dotone.online/trade')} aria-label="Open DotOne Swap"><ExternalLink size={18}/></button></article>
-            <article className="dapp-card"><span className="dapp-icon"><Search size={23}/></span><div><strong>DotScan Explorer</strong><small>اکسپلورر و بررسی تراکنش‌ها</small><code>dotscan.one</code></div><button onClick={()=>openDapp('https://dotscan.one/')} aria-label="Open DotScan"><ExternalLink size={18}/></button></article>
-            <article className="dapp-card"><span className="dapp-icon"><Globe size={23}/></span><div><strong>Developer Docs</strong><small>مستندات شبکه و API</small><code>docs.dotone.online</code></div><button onClick={()=>openDapp('https://docs.dotone.online/developers/api-reference')} aria-label="Open docs"><ExternalLink size={18}/></button></article>
-          </div>
-          <div className="dapp-section-heading"><h2>Favorites</h2><small>{dappFavorites.length} saved</small></div>
-          {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
-          <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
-          {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
+          {dappCurrentUrl ? <>
+            <div className="dapp-browser-toolbar">
+              <button type="button" onClick={()=>setDappCurrentUrl('')}><ArrowLeft size={17}/> فهرست DAppها</button>
+              <span title={dappCurrentUrl}>{new URL(dappCurrentUrl).hostname}</span>
+              <button type="button" onClick={()=>setDappFrameVersion(value=>value+1)} aria-label="Reload DApp"><RefreshCw size={17}/></button>
+              <button type="button" onClick={()=>window.open(dappCurrentUrl,'_blank','noopener,noreferrer')} aria-label="Open in external browser"><ExternalLink size={17}/></button>
+            </div>
+            <div className="dapp-browser-frame-wrap">
+              <iframe key={dappCurrentUrl+':'+dappFrameVersion} className="dapp-browser-frame" src={dappCurrentUrl} title="DotOne internal DApp browser" allow="clipboard-read; clipboard-write; fullscreen; payment" referrerPolicy="strict-origin-when-cross-origin"/>
+            </div>
+            <p className="dapp-browser-hint">اگر سایت اجازه نمایش درون‌صفحه‌ای ندهد یا اتصال WalletConnect آن کار نکرد، ممکن است به مرورگر داخلی بومی در نسخهٔ موبایل نیاز باشد.</p>
+          </> : <>
+            <div className="dapp-section-heading"><h2>DotOne Ecosystem</h2><small>Official links</small></div>
+            <div className="dapp-cards">
+              <article className="dapp-card"><span className="dapp-icon"><Activity size={23}/></span><div><strong>DotOne Swap</strong><small>مبادله توکن‌ها روی DotOne</small><code>swap.dotone.online</code></div><button onClick={()=>openDapp('https://swap.dotone.online/trade')} aria-label="Open DotOne Swap"><ExternalLink size={18}/></button></article>
+              <article className="dapp-card"><span className="dapp-icon"><Search size={23}/></span><div><strong>DotScan Explorer</strong><small>اکسپلورر و بررسی تراکنش‌ها</small><code>dotscan.one</code></div><button onClick={()=>openDapp('https://dotscan.one/')} aria-label="Open DotScan"><ExternalLink size={18}/></button></article>
+              <article className="dapp-card"><span className="dapp-icon"><Globe size={23}/></span><div><strong>Developer Docs</strong><small>مستندات شبکه و API</small><code>docs.dotone.online</code></div><button onClick={()=>openDapp('https://docs.dotone.online/developers/api-reference')} aria-label="Open docs"><ExternalLink size={18}/></button></article>
+            </div>
+            <div className="dapp-section-heading"><h2>Favorites</h2><small>{dappFavorites.length} saved</small></div>
+            {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
+            <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
+            {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
+          </>}
           <WalletConnectPanel address={wallet.address} privateKey={wallet.privateKey} />
         </section>}
         {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
