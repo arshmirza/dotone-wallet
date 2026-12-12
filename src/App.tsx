@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import WalletConnectPanel from './WalletConnectPanel'
 import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDownLeft, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
@@ -1017,7 +1018,7 @@ export default function App() {
           {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
           <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
           {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
-          <div className="dapp-connection-note"><ShieldCheck size={18}/><div><strong>اتصال امن کیف پول</strong><p>مرور و بازکردن DApp فعال است؛ اتصال مستقیم حساب و امضای درخواست‌های سایت هنوز به WalletConnect یا پل امن EIP-1193 نیاز دارد. هیچ سایتی در این نسخه به کلید خصوصی دسترسی ندارد.</p></div></div>
+          <WalletConnectPanel address={wallet.address} privateKey={wallet.privateKey} />
         </section>}
         {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
           <p className="eyebrow">DOTONE DEX V3</p><h1>Swap</h1>
