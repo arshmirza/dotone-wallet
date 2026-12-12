@@ -235,7 +235,7 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
     <p className="wc-status"><span className="wc-status-dot"/>{status}</p>
     {error && <div className="notice" role="alert">{error}</div>}
 
-    {proposal && <div style={cardStyle}>
+    {proposal && <div className="wc-approval-card" style={cardStyle}>
       <div className="wc-card-title"><ShieldCheck size={18}/> درخواست اتصال جدید</div>
       <strong>{proposal.params?.proposer?.metadata?.name || 'DApp ناشناس'}</strong>
       <p className="muted">{proposal.params?.proposer?.metadata?.url || 'آدرس سایت اعلام نشده'}</p>
@@ -244,7 +244,7 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
       <div className="wc-actions"><button className="primary-btn" onClick={() => void approveProposal()} disabled={busy}>تأیید اتصال</button><button className="secondary-action" onClick={() => void rejectProposal()} disabled={busy}>رد درخواست</button></div>
     </div>}
 
-    {pendingRequest && <div style={cardStyle}>
+    {pendingRequest && <div className="wc-approval-card" style={cardStyle}>
       <div className="wc-card-title"><ShieldCheck size={18}/> تأیید امنیتی لازم است</div>
       <strong>{pendingRequest.params?.request?.method}</strong>
       <p className="muted">سایت درخواست‌کننده: {pendingRequest.verifyContext?.verified?.origin || pendingRequest.peer?.metadata?.url || 'DApp متصل'}</p>
