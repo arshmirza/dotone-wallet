@@ -85,10 +85,10 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         })
         if (!alive) return
         kitRef.current = kit
-        onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError('') } }
+        onProposal = (event: Proposal) => { if (alive) { setProposal(event); setError(''); window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'DOTONE_SHOW_WALLET_APPROVAL' })) } }
         onRequest = (event: RequestEvent) => {
           const method = event?.params?.request?.method
-          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) setPendingRequest(event)
+          if (alive && (method === 'eth_sendTransaction' || method === 'personal_sign' || method === 'eth_signTypedData_v4')) { setPendingRequest(event); window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'DOTONE_SHOW_WALLET_APPROVAL' })) }
           else if (alive) void respondToReadRequest(kit, event)
         }
         onDelete = () => { if (alive) refreshSessions() }
