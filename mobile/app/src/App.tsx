@@ -6,7 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { C, NET } from './theme';
 import * as X from './chain';
 import DappBrowser from './DappBrowser';
-import { initializeWalletKit, pairWalletConnect } from './WalletKitManager';
+import { clearActiveWallet, initializeWalletKit, pairWalletConnect } from './WalletKitManager';
 
 const auth = async (why: string) => (!(await LA.isEnrolledAsync()) ? true : (await LA.authenticateAsync({ promptMessage: why })).success);
 const Btn = ({ t, onPress, ghost, off }: any) => (
@@ -25,7 +25,7 @@ export default function App() {
   if (phase === 'onboard') return <Onboard done={(p: string) => { setPhrase(p); setPhase('pinSetup'); }} />;
   if (phase === 'pinSetup') return <PinSetup done={() => setPhase('ready')} />;
   if (phase === 'locked') return <Lock ok={() => setPhase('ready')} />;
-  return <Main phrase={phrase} wiped={() => { setPhrase(''); setPhase('onboard'); }} />;
+  return <Main phrase={phrase} wiped={() => { clearActiveWallet(); setPhrase(''); setPhase('onboard'); }} />;
 }
 
 function PinSetup({ done }: any) {
