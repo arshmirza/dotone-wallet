@@ -124,7 +124,9 @@ function Main({ phrase, wiped }: any) {
   };
   return (
     <SafeAreaView style={s.root}>
-      <ScrollView contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={busy} onRefresh={load} tintColor={C.accent} />}>{body[tab]}</ScrollView>
+      {tab === 'apps'
+        ? <View style={{ flex: 1 }}>{body[tab]}</View>
+        : <ScrollView contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={busy} onRefresh={load} tintColor={C.accent} />}>{body[tab]}</ScrollView>}
       <View style={s.tabs}>{['home', 'tokens', 'apps', 'settings'].map((t) => (
         <Pressable key={t} onPress={() => setTab(t)} style={{ flex: 1, padding: 14 }}><Text style={[s.tab, tab === t && { color: C.accent }]}>{t === 'apps' ? 'App' : t[0].toUpperCase() + t.slice(1)}</Text></Pressable>))}</View>
       <Modal visible={modal === 'send'} animationType="slide"><Send phrase={phrase} close={() => { setModal(''); load(); }} /></Modal>
