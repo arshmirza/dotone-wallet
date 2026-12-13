@@ -45,7 +45,7 @@ const BRIDGE = `
     provider
   }}));
   window.addEventListener('eip6963:requestProvider', () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: {
-    info: { uuid: 'dotone-wallet-mobile', name: 'DotOne Wallet', icon: '', rdns: 'online.dotone.wallet' }, provider
+    info: { uuid: 'dotone-wallet-mobile', name: 'DotOne Wallet', icon: 'https://arshmirza.github.io/dotone-wallet/dotone-logo.png', rdns: 'online.dotone.wallet' }, provider
   }})));
 })();
 true;
@@ -170,7 +170,7 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
     {!!error && <Text style={b.error}>{error}</Text>}
     <WebView ref={web} source={{ uri: url }} onLoadStart={() => setLoading(true)} onLoadEnd={() => setLoading(false)}
       onNavigationStateChange={(nav: any) => {
-        setTitle(nav.title || nav.url); setInput(nav.url);
+        setTitle(nav.title || nav.url); setInput(nav.url); setUrl(nav.url);
         try {
           const nextOrigin = new URL(nav.url).origin;
           if (connectedOrigin && nextOrigin !== connectedOrigin) { setConnected(false); setConnectedOrigin(''); }
@@ -180,7 +180,7 @@ export default function DappBrowser({ phrase, me }: { phrase: string; me: string
       javaScriptEnabled domStorageEnabled sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       mixedContentMode="never" allowsBackForwardNavigationGestures
       onShouldStartLoadWithRequest={handleNavigation}
-      onOpenWindow={({ nativeEvent }: any) => { try { const next = new URL(nativeEvent.targetUrl); if (next.protocol === 'https:') { setUrl(next.toString()); setInput(next.toString()); setConnected(false); } } catch { Alert.alert('Blocked popup', 'Only secure HTTPS pages can be opened.'); } }}
+      onOpenWindow={({ nativeEvent }: any) => { try { const next = new URL(nativeEvent.targetUrl); if (next.protocol === 'https:') { setUrl(next.toString()); setInput(next.toString()); setConnected(false); setConnectedOrigin(''); } } catch { Alert.alert('Blocked popup', 'Only secure HTTPS pages can be opened.'); } }}
       setSupportMultipleWindows={false}
       onError={() => { setLoading(false); setError('Could not load this page. Check your connection.'); }}
       style={b.web} />
