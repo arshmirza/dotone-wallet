@@ -175,3 +175,7 @@ export async function pairWalletConnect(uri: string, phrase: string, address: st
 export function getWalletConnectSessions() {
   return kit ? Object.values(kit.getActiveSessions()) : [];
 }
+
+export function clearActiveWallet() {
+  activeWallet = null;
+}
