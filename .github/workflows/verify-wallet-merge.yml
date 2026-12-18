@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - merge/archived-starter-current-wallet
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
