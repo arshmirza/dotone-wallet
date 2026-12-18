@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap');
 :root{font-family:'Pixelify Sans',sans-serif;color:#eef5f2;background:#080e12;font-synthesis:none;text-rendering:geometricPrecision}
 *{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:#080e12}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
@@ -947,3 +948,81 @@ input,textarea,.field,.field-label{
  .dapp-browser-toolbar button{padding:6px;min-height:34px;font-size:10px}
  .wc-approval-card{width:calc(100vw - 24px);max-height:84vh;padding:12px!important}
 }
+
+/* DoTo Wallet visual integration — adapted from the supplied standalone HTML.
+   Existing React wallet actions and WalletKit remain intact. */
+:root{--doto-accent:#D9F313;--accent:#D9F313;--doto-bg:#0A0A0A;--doto-card:#141414;--doto-line:#262626;--doto-text:#F5F5F5;--doto-sub:#929292;--line:#262626;--card:#141414;--text:#F5F5F5;--muted:#929292;color-scheme:dark;font-family:'Vazirmatn',Inter,system-ui,sans-serif}
+html,body,#root{min-height:100%;background:#0A0A0A}
+body{color:#F5F5F5;font-family:'Vazirmatn',Inter,system-ui,sans-serif}
+.dashboard-shell,.dashboard-shell *,.auth-shell,.auth-shell *{font-family:'Vazirmatn',Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums lining-nums}
+.dashboard-shell{min-height:100vh;padding-bottom:88px;background:radial-gradient(circle at 50% -12%,#20230a 0%,#0A0A0A 48%,#050505 100%)!important}
+.dashboard-content,.reference-content{width:min(420px,calc(100% - 28px))!important}
+.reference-header{width:min(420px,calc(100% - 28px));min-height:64px;margin:0 auto 15px!important;padding:10px 2px!important;border-bottom:1px solid #222!important;background:transparent!important}
+.reference-tabs{height:42px!important;gap:4px}
+.reference-tabs button{height:36px!important;padding:0 12px!important;border-radius:11px!important;color:#929292!important;background:transparent!important;font-size:12px!important}
+.reference-tabs button.active{color:#D9F313!important;background:#D9F31314!important;border:1px solid #D9F31330!important}
+.profile-orb{width:39px!important;height:39px!important;border:1px solid #343434!important;background:#141414!important}
+.blue-balance-card{min-height:205px!important;padding:20px!important;border:1px solid #34351b!important;border-radius:25px!important;background:radial-gradient(ellipse at 85% 0%,#343b0d 0%,transparent 52%),linear-gradient(145deg,#191b0d 0%,#111111 58%,#0d0d0d 100%)!important;box-shadow:0 18px 48px #0009,0 0 30px #D9F3130b!important;color:#F5F5F5!important}
+.blue-balance-card:before,.blue-balance-card:after{border-color:#D9F31318!important}
+.blue-card-top,.blue-balance-status{color:#B8B8A0!important}
+.blue-card-top .privacy-toggle{color:#D9F313!important;border:1px solid #D9F31338!important;background:#D9F31312!important;border-radius:11px!important}
+.blue-portfolio-total{text-shadow:0 2px 12px #000!important}
+.blue-portfolio-total small{color:#B8B8A0!important}
+.blue-portfolio-total strong{color:#F5F5F5!important;font-size:clamp(34px,9vw,48px)!important}
+.blue-portfolio-total span,.blue-balance-value small{color:#D9F313!important}
+.blue-balance-value{color:#E7E7E7!important}
+.blue-card-brand{color:#D9F313!important}
+.blue-card-brand img{border:1px solid #D9F31340!important}
+.card-refresh{color:#D9F313!important;background:#D9F31312!important;border:1px solid #D9F31335!important}
+.blue-balance-card.gyro-active{box-shadow:var(--gyro-shadow-x,0px) calc(14px + var(--gyro-shadow-y,0px)) 38px #0009,0 0 28px #D9F31320!important}
+.blue-balance-card.gyro-active:before{background:radial-gradient(ellipse 58% 72% at var(--gyro-x,50%) var(--gyro-y,50%),#ffffff30 0%,#D9F31328 24%,#D9F31310 48%,transparent 76%)!important}
+.reference-actions{gap:9px!important;margin:17px 0 22px!important}
+.reference-actions button{color:#BDBDBD!important}
+.reference-actions button>span{width:52px!important;height:52px!important;border:1px solid #343434!important;border-radius:17px!important;background:#141414!important;color:#D9F313!important;box-shadow:0 7px 18px #0008!important}
+.reference-actions button:first-child>span{background:#D9F313!important;color:#0A0A0A!important;border-color:#D9F313!important}
+.reference-actions button strong{color:#C6C6C6!important;font-size:11px!important}
+.reference-assets,.reference-activity,.reference-empty,.settings-card,.panel{border-color:#292929!important;background:#141414!important;border-radius:18px!important}
+.reference-section-title h2{color:#F5F5F5!important}
+.reference-section-title span,.reference-note{color:#929292!important}
+.reference-asset-row,.chain-activity-row{border-color:#292929!important}
+.reference-coin{background:#D9F313!important;color:#0A0A0A!important}
+.reference-asset-name strong,.reference-asset-balance strong,.activity-main strong{color:#F5F5F5!important}
+.reference-asset-name small,.reference-asset-balance small,.activity-main small{color:#929292!important}
+.reference-empty>span{background:#D9F31318!important;color:#D9F313!important}
+.reference-bottom-nav,.dashboard-nav{height:74px!important;border-top:1px solid #292929!important;background:#0D0D0DF2!important;backdrop-filter:blur(20px)}
+.reference-bottom-nav button,.dashboard-nav button{color:#888!important}
+.reference-bottom-nav button.selected,.dashboard-nav button.selected{color:#D9F313!important}
+.reference-bottom-nav button.selected svg,.dashboard-nav button.selected svg{filter:drop-shadow(0 0 7px #D9F31366)!important}
+.eyebrow,.dashboard-tab-page .eyebrow{color:#D9F313!important}
+.muted,.dashboard-tab-page .muted{color:#999!important}
+.primary-btn,.welcome-create{background:#D9F313!important;color:#0A0A0A!important;border:1px solid #D9F313!important}
+.secondary-action,.secondary-btn{background:#171717!important;color:#D9F313!important;border:1px solid #383838!important}
+.text-button{color:#D9F313!important}
+.field,.chain-form .field,.wc-uri-input{background:#101010!important;color:#F5F5F5!important;border:1px solid #333!important;border-radius:12px!important}
+.field:focus,.chain-form .field:focus{border-color:#D9F313!important;box-shadow:0 0 0 3px #D9F3131c!important}
+.field::placeholder{color:#777!important}
+.settings-menu-item,.settings-card,.wc-panel,.swap-panel,.swap-token-box,.dapp-card,.receive-asset-choice{background:#141414!important;border-color:#2b2b2b!important}
+.settings-menu-item.selected,.settings-choice-row button.choice-active{border-color:#D9F313!important;background:#D9F31312!important;color:#D9F313!important}
+.settings-toggle-row input{accent-color:#D9F313!important}
+.feature-status,.portfolio-total{background:#D9F31312!important;color:#D9F313!important}
+.portfolio-total strong,.settings-choice-row button.choice-active{color:#D9F313!important}
+.dapp-address-bar,.dapp-browser-toolbar,.wc-panel{background:#141414!important;border-color:#2b2b2b!important}
+.dapp-address-bar>svg,.dapp-icon,.dapp-card>button,.dapp-connection-note,.wc-card-title,.wc-security-footnote svg{color:#D9F313!important}
+.dapp-icon{background:#D9F31314!important}
+.dapp-connection-note{background:#D9F3130d!important;border-color:#D9F31330!important}
+.swap-flip{color:#D9F313!important;background:#D9F31312!important;border-color:#D9F31340!important}
+.swap-token-select{background:#202020!important;border-color:#383838!important}
+.toast{background:#D9F313!important;color:#0A0A0A!important}
+.auth-shell{background:radial-gradient(circle at 50% 0%,#20230a 0%,#0A0A0A 52%,#050505 100%)!important}
+.auth-card{background:#141414!important;border-color:#2b2b2b!important}
+.brand-mark,.security-icon{background:#D9F313!important;color:#0A0A0A!important;border-color:#D9F31355!important}
+.welcome-emblem{color:#D9F313!important}
+.welcome-emblem-glow{background:#D9F313!important}
+.welcome-kicker,.welcome-restore,.welcome-legal span{color:#D9F313!important}
+.welcome-title{color:#F5F5F5!important}
+.welcome-create{box-shadow:0 8px 30px #D9F31318!important}
+.auth-foot{border-color:#292929!important;color:#929292!important}
+.warning-box,.notice{background:#211f12!important;border-color:#615b25!important;color:#eee6ad!important}
+.wc-status-dot{background:#D9F313!important;box-shadow:0 0 10px #D9F31366!important}
+.wc-disconnect{border-color:#663b35!important}
+@media(max-width:480px){.reference-header{margin-bottom:10px!important}.blue-balance-card{min-height:194px!important;padding:17px!important}.reference-actions button>span{width:47px!important;height:47px!important}}
