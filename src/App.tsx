@@ -923,16 +923,37 @@ export default function App() {
 
   return (
     <main className="wallet-shell dashboard-shell">
-      <header className="reference-header">
-        <div className="reference-tabs" dir="ltr">
+      <header className="reference-header doto-topbar">
+        <div className="doto-brand-row" dir="rtl">
+          <div className="doto-brand-name"><span className="doto-brand-symbol">D</span><strong>DoTo Wallet</strong></div>
+          <span className="doto-network-pill"><i/>DotOne · 505</span>
+          <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings"><img src="/dotone-wallet/dotone-logo.jpg" alt="DotOne"/></button>
+        </div>
+        <div className="reference-tabs doto-main-tabs" dir="ltr">
           <button className={activeTab === 'wallet' ? 'active' : ''} onClick={() => setActiveTab('wallet')}>Wallet</button>
           <button className={activeTab === 'market' ? 'active' : ''} onClick={() => setActiveTab('market')}>Market</button>
           <button className={activeTab === 'agent' ? 'active' : ''} onClick={() => setActiveTab('agent')}>Agent</button>
         </div>
-        <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings"><img src="/dotone-wallet/dotone-logo.jpg" alt="DotOne"/></button>
       </header>
       <section className="wallet-content dashboard-content reference-content">
         {activeTab === 'wallet' && <>
+          <section className="doto-home-hero" dir="rtl">
+            <div className="doto-logo-stage" aria-hidden="true">
+              <svg viewBox="0 0 240 140" role="img">
+                <rect x="16" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+                <circle cx="76" cy="96" r="24" fill="#6E7812"/>
+                <rect x="106" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+                <circle cx="166" cy="96" r="24" fill="#6E7812"/>
+                <rect x="196" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+              </svg>
+            </div>
+            <h1>کیف پول هوشمند DotOne</h1>
+            <p>مدیریت دارایی و اتصال امن به برنامه‌های غیرمتمرکز شبکه DotOne</p>
+            <div className="doto-hero-actions">
+              <button className="doto-connect-button" onClick={() => setActiveTab('dapps')}><Globe size={17}/> اتصال به DApp / WalletConnect</button>
+              <button className="doto-address-button" onClick={() => void copyAddress()}><Copy size={16}/> کپی آدرس کیف پول</button>
+            </div>
+          </section>
           <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" onClick={() => { if (!gyroEnabled) void enableGyroscope() }} style={{ '--gyro-x': `${50 + gyroTilt.x * 30}%`, '--gyro-y': `${50 + gyroTilt.y * 30}%`, '--gyro-shadow-x': `${gyroTilt.x * 7}px`, '--gyro-shadow-y': `${gyroTilt.y * 7}px` } as CSSProperties}>
             <div className="blue-card-top"><span>موجودی کیف پول</span><div className="blue-card-controls"><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div></div>
             <div className="blue-portfolio-total">
