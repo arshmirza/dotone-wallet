@@ -17,7 +17,7 @@ type VaultRecord={
 };
 
 const dbPromise=openDB(DB,2,{
- upgrade(db,oldVersion){
+ upgrade(db){
   if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE,{keyPath:"id"});
  }
 });
