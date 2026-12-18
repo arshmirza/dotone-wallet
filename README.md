@@ -1,37 +1,43 @@
-# DotOne Wallet — independent foundation
+# DotOne Wallet — independent web wallet foundation
 
-Independent wallet foundation for DotOne Smart Chain; not a fork of another wallet.
+Independent implementation for DotOne Smart Chain. This repository does not copy or fork another wallet application.
 
-## Current
-- React + TypeScript + Vite web app
-- DotOne chain adapter (chain ID 505)
-- Read-only RPC status and DOTO balance lookup
-- BIP-39 English 12-word create/restore flow
-- Four-digit app PIN for UI lock and unlock
-- PIN is NOT an encryption key; a random non-extractable AES-256-GCM CryptoKey encrypts the recovery phrase
-- Browser IndexedDB storage
-- No Reown, WalletConnect, AppKit, WalletKit, or GPL wallet source
-- No transaction signing or broadcasting
+## Implemented in the current web preview
+- React + TypeScript + Vite
+- DotOne network configuration (chain ID 505)
+- Live RPC connectivity and latest block
+- BIP-39 12-word wallet creation and recovery
+- Four-digit app PIN gate (not an encryption key)
+- Browser IndexedDB vault using a random AES-256-GCM key
+- Native DOTO balance lookup and refresh
+- DOTO transaction signing and broadcast through the configured RPC
+- Recent native transaction history through the DotScan-compatible account API
+- Explorer links for account and transaction details
 
-## Security notice
-Experimental and unaudited; do not use with real funds. The four-digit PIN is an app access gate, not strong authentication and not a cryptographic protection boundary. The random AES key and ciphertext are stored in the same browser origin; XSS or a compromised browser profile may expose wallet data. Native Android Keystore / iOS Keychain integration and security review are required before real-fund use. Back up the recovery phrase offline and never share it.
+## Not yet production-ready
+- The browser vault stores its non-extractable CryptoKey in the same browser origin as the encrypted phrase. This is not a strong security boundary against XSS, malicious extensions, or a compromised browser profile.
+- A four-digit PIN has only 10,000 possible values and must not be treated as strong authentication.
+- A web page cannot provide a secure native mobile keystore or a trusted in-app DApp browser by itself.
+- Transaction history depends on explorer API availability and CORS policy.
+- Token discovery, ERC-20 transfers, transaction simulation, fee review, nonce management, multi-account management, EIP-1193/EIP-6963 DApp connectivity, and native Android/iOS secure storage still require implementation and testing.
+- No independent security audit or complete dependency/license audit has been performed.
 
-## DotOne
-Chain ID 505 (0x1f9); RPC https://rpc.dotone.online; WS wss://ws.dotone.online; DOTO, 18 decimals; explorer https://dotscan.one.
+**Do not use this experimental web preview to store meaningful funds.** Always keep the recovery phrase offline and never share it.
 
-## Run
+## DotOne mainnet
+- Chain ID: 505 (0x1f9)
+- RPC: https://rpc.dotone.online
+- WebSocket: wss://ws.dotone.online
+- Native currency: DOTO (18 decimals)
+- Explorer: https://dotscan.one
+
+## Development
+
+```bash
 npm install
 npm run dev
 npm run build
+```
 
-## Roadmap
-- [x] Independent base and DotOne adapter
-- [x] Read-only RPC and balance
-- [x] BIP-39 wallet create / restore
-- [x] Four-digit UI PIN
-- [x] Random-key encrypted experimental browser vault
-- [ ] Android Keystore / iOS Keychain
-- [ ] Transaction preview, signing and broadcast
-- [ ] EIP-1193 / EIP-6963 provider
-- [ ] Native DApp browser and hardened WebView bridge
-- [ ] Security review and dependency audit
+## License policy
+No GPL/AGPL wallet source or wallet SDK is copied into this project. Review all direct and transitive dependency licenses before release.
