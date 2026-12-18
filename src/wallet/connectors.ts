@@ -1,7 +1,7 @@
 import EthereumProvider from "@walletconnect/ethereum-provider";
 
 export type Eip1193Provider = {
-  request(args: { method: string; params?: unknown[] | Record<string, unknown> }): Promise<unknown>;
+  request(args: { method: string; params?: readonly unknown[] }): Promise<unknown>;
   on?: (event: string, listener: (...args: unknown[]) => void) => void;
   disconnect?: () => Promise<void>;
 };
