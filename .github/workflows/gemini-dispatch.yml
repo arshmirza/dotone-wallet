@@ -1,0 +1,81 @@
+name: "Gemini CLI Assistant Dispatcher"
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  dispatch:
+    if: >-
+      github.event.sender.type == 'User' &&
+      startsWith(github.event.comment.body || github.event.review.body || '', '@gemini-cli') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.review.author_association)
+    runs-on: ubuntu-latest
+    outputs:
+      command: ${{ steps.extract.outputs.command }}
+      additional_context: ${{ steps.extract.outputs.additional_context }}
+    steps:
+      - name: Extract command
+        id: extract
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        env:
+          REQUEST: ${{ github.event.comment.body || github.event.review.body }}
+        with:
+          script: |
+            const request = process.env.REQUEST || "";
+            let command = "invoke";
+            let context = request.replace(/^@gemini-cli\s*/, "").trim();
+            if (request.startsWith("@gemini-cli /approve")) {
+              command = "approve";
+              context = request.replace(/^@gemini-cli \/approve\s*/, "").trim();
+            } else if (request.startsWith("@gemini-cli /review")) {
+              context = "Review only; do not modify files. " +
+                request.replace(/^@gemini-cli \/review\s*/, "").trim();
+            }
+            core.setOutput("command", command);
+            core.setOutput("additional_context", context);
+
+      - name: Acknowledge request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" \
+            --body "🤖 @${ACTOR}, درخواستت به Gemini CLI رسید. روند اجرا را از بخش Actions همین مخزن می‌توانی دنبال کنی."
+
+  invoke:
+    needs: dispatch
+    if: needs.dispatch.outputs.command == 'invoke'
+    uses: ./.github/workflows/gemini-invoke.yml
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+      pull-requests: write
+    with:
+      additional_context: ${{ needs.dispatch.outputs.additional_context }}
+    secrets: inherit
+
+  plan-execute:
+    needs: dispatch
+    if: needs.dispatch.outputs.command == 'approve'
+    uses: ./.github/workflows/gemini-plan-execute.yml
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    with:
+      additional_context: ${{ needs.dispatch.outputs.additional_context }}
+    secrets: inherit
