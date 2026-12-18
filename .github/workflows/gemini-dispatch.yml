@@ -34,16 +34,16 @@ jobs:
           script: |
             const request = process.env.REQUEST || "";
             let command = "invoke";
-            let context = request.replace(/^@gemini-cli\s*/, "").trim();
+            let extraContext = request.replace(/^@gemini-cli\\s*/, "").trim();
             if (request.startsWith("@gemini-cli /approve")) {
               command = "approve";
-              context = request.replace(/^@gemini-cli \/approve\s*/, "").trim();
+              extraContext = request.replace(/^@gemini-cli \\/approve\\s*/, "").trim();
             } else if (request.startsWith("@gemini-cli /review")) {
-              context = "Review only; do not modify files. " +
-                request.replace(/^@gemini-cli \/review\s*/, "").trim();
+              extraContext = "Review only; do not modify files. " +
+                request.replace(/^@gemini-cli \\/review\\s*/, "").trim();
             }
             core.setOutput("command", command);
-            core.setOutput("additional_context", context);
+            core.setOutput("additional_context", extraContext);
 
       - name: Acknowledge request
         env:
@@ -52,7 +52,7 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           ACTOR: ${{ github.actor }}
         run: |
-          gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" \
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" \\
             --body "🤖 @${ACTOR}, درخواستت به Gemini CLI رسید. روند اجرا را از بخش Actions همین مخزن می‌توانی دنبال کنی."
 
   invoke:
