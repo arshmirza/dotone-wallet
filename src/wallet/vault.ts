@@ -37,7 +37,7 @@ export async function hasVault():Promise<boolean>{
 /** PIN gates the app UI only; it is deliberately not used as an encryption key. */
 export async function saveMnemonic(mnemonic:string,pin:string):Promise<void>{
  if(!globalThis.crypto?.subtle) throw new Error("مرورگر از رمزنگاری امن پشتیبانی نمی‌کند.");
- if(!/^\\d{4}$/.test(pin)) throw new Error("PIN باید دقیقاً ۴ رقم باشد.");
+ if(!/^\d{4}$/.test(pin)) throw new Error("PIN باید دقیقاً ۴ رقم باشد.");
  const cryptoKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(mnemonic));
@@ -52,7 +52,7 @@ export async function saveMnemonic(mnemonic:string,pin:string):Promise<void>{
 
 export async function unlockMnemonic(pin:string):Promise<string>{
  if(!globalThis.crypto?.subtle) throw new Error("مرورگر از رمزنگاری امن پشتیبانی نمی‌کند.");
- if(!/^\\d{4}$/.test(pin)) throw new Error("PIN باید دقیقاً ۴ رقم باشد.");
+ if(!/^\d{4}$/.test(pin)) throw new Error("PIN باید دقیقاً ۴ رقم باشد.");
  const record=(await (await dbPromise).get(STORE,KEY)) as VaultRecord|undefined;
  if(!record) throw new Error("کیف پول ذخیره‌شده پیدا نشد.");
  if(record.version!==2) throw new Error("ساختار کیف پول قبلی است؛ برای ارتقا، کیف پول را با عبارت بازیابی بازیابی کن.");
