@@ -7,7 +7,7 @@ const DOTO_TOKEN = "0x044b2ED77214aeA517e811f5c80980511F8ff326" as Address;
 type Props = { address: Address; phrase: string; externalProvider: Eip1193Provider | null };
 
 export function TokenManager({ address, phrase, externalProvider }: Props) {
-  const [contractAddress, setContractAddress] = useState(DOTO_TOKEN);
+  const [contractAddress, setContractAddress] = useState<string>(DOTO_TOKEN);
   const [token, setToken] = useState<Awaited<ReturnType<typeof readErc20Token>> | null>(null);
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
