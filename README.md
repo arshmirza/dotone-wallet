@@ -41,3 +41,7 @@ npm run build
 
 ## License policy
 No GPL/AGPL wallet source or wallet SDK is copied into this project. Review all direct and transitive dependency licenses before release.
+
+
+## Interface refresh
+The web preview now has a redesigned mobile-first landing experience with a live DotOne network indicator, wallet onboarding actions, public-address balance lookup, and a consistent dark/neon-green visual system. The visual balance card is illustrative and does not represent a real wallet balance. The existing wallet flows remain experimental; see the production-readiness limitations above.
