@@ -1,26 +1,20 @@
 # Third-party license policy
 
-This project is developed independently. No wallet application source code is copied or forked into this repository.
+No wallet application source code is copied or forked into this repository.
 
-## Rules
+- No GPL, AGPL, SSPL, or source-available wallet SDKs without explicit approval and legal review.
+- No Reown, WalletConnect, AppKit, or WalletKit packages.
+- Review exact versions and all transitive dependency licenses before release.
+- Permissive licensing is not a security endorsement; cryptographic code needs independent review.
 
-- Do not introduce GPL, AGPL, SSPL, or source-available wallet SDKs without explicit owner approval and a legal review.
-- Do not add Reown, WalletConnect, AppKit, or WalletKit packages; the product direction is an independent connection stack.
-- For every direct and transitive dependency, record package name, pinned version, license identifier, source URL, and any license exceptions.
-- A permissive license is not a security endorsement. Cryptographic libraries require independent security review.
-- Keep required MIT/Apache/ISC notices in distributed builds.
-
-## Current direct dependencies
-
-| Package | Purpose | License |
+| Direct dependency | Purpose | License |
 |---|---|---|
-| react | UI | MIT |
-| react-dom | UI runtime | MIT |
-| viem | EVM RPC client | MIT |
-| vite | Build tooling | MIT |
-| @vitejs/plugin-react | Build tooling | MIT |
+| react / react-dom | UI | MIT |
+| viem | EVM RPC and account derivation | MIT |
+| @scure/bip39 2.4.0 | BIP-39 mnemonic | MIT |
+| idb 8.0.3 | IndexedDB wrapper | ISC |
+| vite / @vitejs/plugin-react | Build | MIT |
 | typescript | Type checking | Apache-2.0 |
-| @types/react | Type definitions | MIT |
-| @types/react-dom | Type definitions | MIT |
+| @types/react* | Types | MIT |
 
-This is an initial direct-dependency inventory, not a completed transitive dependency audit. Run an automated license scan before release.
+This is not a completed transitive license or vulnerability audit.

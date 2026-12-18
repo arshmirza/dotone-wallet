@@ -1,128 +1,24 @@
 import { useEffect, useState } from "react";
 import { createPublicClient, formatEther, http, isAddress, type Address } from "viem";
+import { mnemonicToAccount } from "viem/accounts";
+import { generateMnemonic, validateMnemonic } from "@scure/bip39";
+import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { dotone } from "./network/dotone";
-
-const client = createPublicClient({
-  chain: dotone,
-  transport: http(dotone.rpcUrls.default.http[0], { timeout: 12_000 }),
-});
-
-type NetworkState = {
-  status: "checking" | "online" | "offline";
-  chainId?: number;
-  block?: bigint;
-  error?: string;
-};
-
-export default function App() {
-  const [network, setNetwork] = useState<NetworkState>({ status: "checking" });
-  const [address, setAddress] = useState("");
-  const [balance, setBalance] = useState<string | null>(null);
-  const [balanceError, setBalanceError] = useState("");
-  const [loadingBalance, setLoadingBalance] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const check = async () => {
-      try {
-        const [chainId, block] = await Promise.all([
-          client.getChainId(),
-          client.getBlockNumber(),
-        ]);
-        if (active) setNetwork({ status: chainId === 505 ? "online" : "offline", chainId, block });
-      } catch (error) {
-        if (active) setNetwork({ status: "offline", error: error instanceof Error ? error.message : "RPC unavailable" });
-      }
-    };
-    void check();
-    const timer = window.setInterval(() => void check(), 30_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  async function checkBalance(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBalance(null);
-    setBalanceError("");
-    if (!isAddress(address)) {
-      setBalanceError("آدرس معتبر EVM وارد کن.");
-      return;
-    }
-    setLoadingBalance(true);
-    try {
-      const value = await client.getBalance({ address: address as Address });
-      setBalance(formatEther(value));
-    } catch {
-      setBalanceError("دریافت موجودی ناموفق بود؛ اتصال RPC را بررسی کن.");
-    } finally {
-      setLoadingBalance(false);
-    }
-  }
-
-  return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="DotOne Wallet home">
-          <span className="brand-mark"><span /></span>
-          <span>DOTONE <b>WALLET</b></span>
-        </a>
-        <span className="preview-tag">معماری مستقل · پیش‌نمایش</span>
-      </header>
-
-      <section className="hero">
-        <div className="eyebrow"><i /> DOTONE SMART CHAIN</div>
-        <h1>کیف پولی برای<br /><em>شبکه‌ی خودمان.</em></h1>
-        <p className="intro">پایه‌ی مستقل DotOne Wallet؛ بدون فورک کیف پول‌های دیگر و بدون اتصال به Reown یا WalletConnect.</p>
-        <div className="hero-actions">
-          <a className="primary-btn" href="#network">مشاهده وضعیت شبکه <span>↙</span></a>
-          <span className="chain-pill">CHAIN ID <strong>505</strong></span>
-        </div>
-      </section>
-
-      <section className="dashboard" id="network">
-        <div className="section-heading">
-          <div><span className="section-kicker">01 / NETWORK</span><h2>وضعیت شبکه</h2></div>
-          <span className={`status ${network.status}`}><i />{network.status === "online" ? "متصل" : network.status === "checking" ? "در حال بررسی" : "قطع"}</span>
-        </div>
-        <div className="stats-grid">
-          <div className="stat-card"><span>شبکه</span><strong>DotOne</strong><small>Smart Chain</small></div>
-          <div className="stat-card"><span>Chain ID</span><strong>505</strong><small>0x1f9</small></div>
-          <div className="stat-card"><span>آخرین بلاک</span><strong className="numeric">{network.block?.toString() ?? "—"}</strong><small>Live RPC</small></div>
-          <div className="stat-card"><span>ارز اصلی</span><strong>DOTO</strong><small>18 decimals</small></div>
-        </div>
-        {network.error && <p className="inline-error">RPC: {network.error}</p>}
-      </section>
-
-      <section className="balance-panel">
-        <div className="section-heading">
-          <div><span className="section-kicker">02 / READ ONLY</span><h2>بررسی موجودی</h2></div>
-          <span className="read-only">فقط خواندنی</span>
-        </div>
-        <p>آدرس عمومی کیف پول را وارد کن؛ این بخش فقط موجودی DOTO را از شبکه می‌خواند و هیچ کلید خصوصی یا عبارت بازیابی نمی‌خواهد.</p>
-        <form onSubmit={checkBalance}>
-          <label htmlFor="wallet-address">آدرس عمومی</label>
-          <div className="address-row">
-            <input id="wallet-address" value={address} onChange={(e) => setAddress(e.target.value.trim())} placeholder="0x..." spellCheck={false} autoComplete="off" />
-            <button type="submit" disabled={loadingBalance}>{loadingBalance ? "..." : "بررسی"}</button>
-          </div>
-        </form>
-        {balance !== null && <div className="balance-result"><span>موجودی DOTO</span><strong>{Number(balance).toLocaleString("en-US", { maximumFractionDigits: 6 })} <small>DOTO</small></strong></div>}
-        {balanceError && <p className="inline-error">{balanceError}</p>}
-      </section>
-
-      <section className="architecture">
-        <div className="section-heading"><div><span className="section-kicker">03 / CORE DESIGN</span><h2>معماری مستقل</h2></div></div>
-        <div className="layers">
-          <div className="layer"><span>01</span><div><strong>Wallet Core</strong><small>حساب‌ها، بازیابی و امضای امن</small></div><b>در حال طراحی</b></div>
-          <div className="layer"><span>02</span><div><strong>DApp Provider</strong><small>EIP-1193 و EIP-6963</small></div><b>مرحله بعد</b></div>
-          <div className="layer"><span>03</span><div><strong>Native DApp Browser</strong><small>WebView ایمن و پل ارتباطی</small></div><b>مرحله بعد</b></div>
-          <div className="layer active"><span>04</span><div><strong>DotOne Network Adapter</strong><small>RPC، Chain ID، ارز DOTO و اکسپلورر</small></div><b>فعال</b></div>
-        </div>
-      </section>
-
-      <footer><span>DOTONE WALLET <b>·</b> INDEPENDENT BUILD</span><span>این نسخه هنوز کیف پول عملیاتی نیست.</span></footer>
-    </main>
-  );
+import { hasVault, saveMnemonic, unlockMnemonic } from "./wallet/vault";
+const client=createPublicClient({chain:dotone,transport:http(dotone.rpcUrls.default.http[0],{timeout:12000})});
+type Screen="home"|"backup"|"recover"|"unlock"|"wallet";
+export default function App(){
+ const [screen,setScreen]=useState<Screen>("home"),[exists,setExists]=useState(false),[mn,setMn]=useState(""),[restore,setRestore]=useState(""),[pass,setPass]=useState(""),[again,setAgain]=useState(""),[ack,setAck]=useState(false),[address,setAddress]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[block,setBlock]=useState("—"),[net,setNet]=useState("checking"),[lookup,setLookup]=useState(""),[balance,setBalance]=useState("");
+ useEffect(()=>{void hasVault().then(setExists);let alive=true;const check=async()=>{try{const [id,b]=await Promise.all([client.getChainId(),client.getBlockNumber()]);if(alive){setNet(id===505?"online":"offline");setBlock(b.toString())}}catch{if(alive)setNet("offline")}};void check();const t=setInterval(()=>void check(),30000);return()=>{alive=false;clearInterval(t)}},[]);
+ const create=()=>{setMn(generateMnemonic(wordlist));setAck(false);setPass("");setAgain("");setError("");setScreen("backup")};
+ async function save(phrase:string){setError("");if(pass.length<12){setError("رمز اصلی باید حداقل ۱۲ نویسه داشته باشد؛ PIN چهاررقمی برای رمزنگاری وب کافی نیست.");return}if(pass!==again){setError("تکرار رمز یکسان نیست.");return}setBusy(true);try{const p=phrase.trim().toLowerCase().split(/\s+/).join(" ");if(!validateMnemonic(p,wordlist))throw new Error("عبارت بازیابی معتبر نیست.");await saveMnemonic(p,pass);setAddress(mnemonicToAccount(p).address);setMn("");setRestore("");setPass("");setAgain("");setExists(true);setScreen("wallet")}catch(e){setError(e instanceof Error?e.message:"خطا در ساخت کیف پول")}finally{setBusy(false)}}
+ async function unlock(){setBusy(true);setError("");try{const p=await unlockMnemonic(pass);setAddress(mnemonicToAccount(p).address);setPass("");setScreen("wallet")}catch{setError("رمز نادرست است یا داده‌ی کیف پول قابل بازگشایی نیست.")}finally{setBusy(false)}}
+ async function lookupBalance(e:React.FormEvent){e.preventDefault();setBalance("");setError("");if(!isAddress(lookup)){setError("آدرس EVM معتبر وارد کن.");return}try{setBalance(formatEther(await client.getBalance({address:lookup as Address})))}catch{setError("دریافت موجودی ناموفق بود.")}}
+ return <main className="shell"><header className="topbar"><a className="brand" href="#"><span className="brand-mark"><span/></span><span>DOTONE <b>WALLET</b></span></a><span className="preview-tag">نسخه آزمایشی</span></header>
+ {screen==="home"&&<><section className="hero"><div className="eyebrow"><i/> DOTONE SMART CHAIN</div><h1>دارایی دیجیتال،<br/><em>در اختیار تو.</em></h1><p className="intro">کیف پول غیرامانی مستقل برای شبکه DotOne؛ بدون فورک کیف پول دیگر و بدون اتصال به Reown یا WalletConnect.</p><div className="hero-actions"><button className="primary-btn" onClick={create}>ساخت کیف پول جدید</button>{exists&&<button className="secondary-btn" onClick={()=>{setPass("");setError("");setScreen("unlock")}}>بازکردن کیف پول</button>}<span className="chain-pill">CHAIN ID <strong>505</strong></span></div><button className="text-action" onClick={()=>{setRestore("");setPass("");setAgain("");setError("");setScreen("recover")}}>بازیابی با عبارت ۱۲ کلمه‌ای</button></section><section className="dashboard"><div className="section-heading"><div><span className="section-kicker">DOTONE NETWORK</span><h2>وضعیت شبکه</h2></div><span className={`status ${net}`}>{net==="online"?"متصل":net==="offline"?"قطع":"در حال بررسی"}</span></div><div className="stats-grid"><div className="stat-card"><span>شبکه</span><strong>DotOne</strong><small>Smart Chain</small></div><div className="stat-card"><span>Chain ID</span><strong>505</strong><small>0x1f9</small></div><div className="stat-card"><span>آخرین بلاک</span><strong className="numeric">{block}</strong><small>Live RPC</small></div><div className="stat-card"><span>ارز اصلی</span><strong>DOTO</strong><small>18 decimals</small></div></div></section><section className="balance-panel"><h2>بررسی موجودی عمومی</h2><form onSubmit={lookupBalance}><label>آدرس عمومی</label><div className="address-row"><input value={lookup} onChange={e=>setLookup(e.target.value.trim())} placeholder="0x..."/><button>بررسی</button></div></form>{balance&&<p className="balance-result">{Number(balance).toLocaleString("en-US",{maximumFractionDigits:6})} DOTO</p>}{error&&<p className="inline-error">{error}</p>}</section></>}
+ {screen==="backup"&&<section className="flow-panel"><span className="section-kicker">CREATE / BACKUP</span><h2>عبارت بازیابی را یادداشت کن</h2><p>این ۱۲ کلمه کلید اصلی کیف پول هستند. آن‌ها را روی کاغذ و در جای امن نگهداری کن. هرگز برای کسی نفرست و اسکرین‌شات یا فضای ابری نساز.</p><div className="mnemonic-grid">{mn.split(" ").map((w,i)=><div className="mnemonic-word" key={i}><small>{i+1}</small><b>{w}</b></div>)}</div><label className="check-row"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> عبارت را به‌صورت آفلاین یادداشت کردم.</label><div className="password-fields"><label>رمز اصلی (حداقل ۱۲ نویسه)<input type="password" value={pass} onChange={e=>setPass(e.target.value)}/></label><label>تکرار رمز<input type="password" value={again} onChange={e=>setAgain(e.target.value)}/></label></div>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={!ack||busy} onClick={()=>void save(mn)}>{busy?"در حال رمزنگاری…":"تأیید و ساخت کیف پول"}</button><button className="secondary-btn" onClick={()=>{setMn("");setScreen("home")}}>انصراف</button></div></section>}
+ {screen==="recover"&&<section className="flow-panel"><span className="section-kicker">RESTORE WALLET</span><h2>بازیابی کیف پول</h2><p>عبارت بازیابی را فقط در همین دستگاه وارد کن؛ به سروری ارسال نمی‌شود.</p><label>عبارت ۱۲ کلمه‌ای<textarea rows={4} value={restore} onChange={e=>setRestore(e.target.value)} placeholder="word1 word2 word3 ..."/></label><div className="password-fields"><label>رمز اصلی جدید<input type="password" value={pass} onChange={e=>setPass(e.target.value)}/></label><label>تکرار رمز<input type="password" value={again} onChange={e=>setAgain(e.target.value)}/></label></div>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={busy||!restore.trim()} onClick={()=>void save(restore)}>{busy?"در حال بازیابی…":"بازیابی و رمزنگاری"}</button><button className="secondary-btn" onClick={()=>setScreen("home")}>بازگشت</button></div></section>}
+ {screen==="unlock"&&<section className="flow-panel narrow"><span className="section-kicker">SECURE VAULT</span><h2>بازکردن کیف پول</h2><label>رمز اصلی<input type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void unlock()}}/></label>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={busy||!pass} onClick={()=>void unlock()}>{busy?"در حال بازکردن…":"بازکردن"}</button><button className="secondary-btn" onClick={()=>setScreen("home")}>بازگشت</button></div></section>}
+ {screen==="wallet"&&<section className="flow-panel"><span className="section-kicker">YOUR DOTONE ACCOUNT</span><h2>کیف پول ساخته شد</h2><div className="account-card"><span>آدرس عمومی</span><strong>{address}</strong><button className="secondary-btn" onClick={()=>void navigator.clipboard?.writeText(address)}>کپی آدرس</button></div><p className="security-note">عبارت بازیابی به‌صورت رمزنگاری‌شده در IndexedDB همین مرورگر ذخیره شده است. این نسخه آزمایشی ممیزی امنیتی نشده و برای نگهداری مبالغ واقعی مناسب نیست.</p><button className="secondary-btn" onClick={()=>{setAddress("");setScreen("unlock")}}>قفل‌کردن کیف پول</button></section>}
+ <footer><span>DOTONE WALLET <b>·</b> INDEPENDENT BUILD</span><span>نسخه آزمایشی؛ بدون ارسال تراکنش</span></footer></main>
 }
