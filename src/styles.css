@@ -1026,3 +1026,24 @@ body{color:#F5F5F5;font-family:'Vazirmatn',Inter,system-ui,sans-serif}
 .wc-status-dot{background:#D9F313!important;box-shadow:0 0 10px #D9F31366!important}
 .wc-disconnect{border-color:#663b35!important}
 @media(max-width:480px){.reference-header{margin-bottom:10px!important}.blue-balance-card{min-height:194px!important;padding:17px!important}.reference-actions button>span{width:47px!important;height:47px!important}}
+
+
+/* Supplied DoTo Wallet layout integration — React wallet logic remains authoritative. */
+.doto-topbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding-top:13px!important}
+.doto-brand-row{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:42px}
+.doto-brand-name{display:flex;align-items:center;gap:9px;color:#f5f5f5;font-size:16px}
+.doto-brand-name strong{font-weight:800;letter-spacing:-.2px}
+.doto-brand-symbol{width:29px;height:29px;display:grid;place-items:center;border-radius:10px;background:#D9F313;color:#0A0A0A;font-weight:900;font-size:16px;box-shadow:0 0 20px #D9F31325}
+.doto-network-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #D9F31328;border-radius:999px;background:#D9F3130d;color:#D9F313;font-size:11px;white-space:nowrap}
+.doto-network-pill i{width:7px;height:7px;border-radius:50%;background:#D9F313;box-shadow:0 0 8px #D9F31380}
+.doto-main-tabs{align-self:flex-start;width:100%;border-top:1px solid #242424;padding-top:7px}
+.doto-home-hero{position:relative;overflow:hidden;margin:5px 0 16px;padding:20px 16px 17px;border:1px solid #ffffff12;border-radius:23px;text-align:center;background:radial-gradient(circle at 50% 28%,#D9F3131b 0%,#111 68%);box-shadow:inset 0 1px #ffffff08}
+.doto-logo-stage{width:132px;height:82px;margin:0 auto 8px;display:grid;place-items:center;filter:drop-shadow(0 0 18px #D9F31318)}
+.doto-logo-stage svg{width:124px;height:74px;overflow:visible}
+.doto-home-hero h1{margin:0 0 7px;color:#F5F5F5;font-size:19px;font-weight:850}
+.doto-home-hero p{margin:0 auto;color:#999;font-size:11px;line-height:1.9;max-width:320px}
+.doto-hero-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:15px}
+.doto-connect-button,.doto-address-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 10px;border-radius:12px;font-size:11px;font-weight:750}
+.doto-connect-button{background:#D9F313;color:#0A0A0A;border:1px solid #D9F313}
+.doto-address-button{background:#1b1b1b;color:#D9F313;border:1px solid #383838}
+@media(max-width:380px){.doto-brand-name{font-size:14px}.doto-network-pill{font-size:10px;padding:6px 8px}.doto-hero-actions{grid-template-columns:1fr}.doto-home-hero{padding-inline:13px}}
