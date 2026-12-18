@@ -44,6 +44,39 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
     } catch { setSessions([]) }
   }
 
+  // DApps that explicitly hand off their WalletConnect URI to the parent
+  // can start pairing without requiring the user to copy/paste the URI.
+  const lastHandoffRef = useRef('')
+  useEffect(() => {
+    const extractUri = (data: any): string => {
+      if (typeof data === 'string') return data.startsWith('wc:') ? data : ''
+      if (!data || typeof data !== 'object') return ''
+      const candidate = data.uri || data.params?.uri || data.data?.uri || data.walletconnect?.uri
+      return typeof candidate === 'string' && candidate.startsWith('wc:') ? candidate : ''
+    }
+    const onHandoff = (event: MessageEvent) => {
+      const handedOffUri = extractUri(event.data)
+      if (!handedOffUri || handedOffUri === lastHandoffRef.current) return
+      lastHandoffRef.current = handedOffUri
+      setUri(handedOffUri)
+      setError('')
+      // Pairing only creates a pending session proposal; it never grants
+      // account access or signs a transaction without an explicit approval.
+      const kit = kitRef.current
+      if (kit) {
+        setBusy(true)
+        void kit.pair({ uri: handedOffUri })
+          .then(() => setStatus('درخواست اتصال DApp دریافت شد؛ قبل از دسترسی، آن را تأیید کن.'))
+          .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+          .finally(() => setBusy(false))
+      } else {
+        setStatus('URI از DApp دریافت شد؛ پس از آماده‌شدن WalletKit اتصال آغاز می‌شود.')
+      }
+    }
+    window.addEventListener('message', onHandoff)
+    return () => window.removeEventListener('message', onHandoff)
+  }, [])
+
   useEffect(() => {
     let alive = true
     let kit: any
@@ -75,7 +108,15 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
         kit.on('session_request', onRequest)
         kit.on('session_delete', onDelete)
         refreshSessions()
-        setStatus('WalletKit آماده است؛ URI را وارد کن یا از DApp درخواست اتصال بفرست.')
+        setStatus('WalletKit آماده است؛ URI را وارد کن یا از DApp سازگار، درخواست اتصال بفرست.')
+        if (lastHandoffRef.current) {
+          const handedOffUri = lastHandoffRef.current
+          setBusy(true)
+          void kit.pair({ uri: handedOffUri })
+            .then(() => setStatus('درخواست اتصال DApp دریافت شد؛ منتظر تأیید تو هستیم.'))
+            .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+            .finally(() => setBusy(false))
+        }
       } catch (e) {
         if (alive) { setStatus('راه‌اندازی WalletKit ناموفق بود.'); setError(e instanceof Error ? e.message : String(e)) }
       }
@@ -226,7 +267,7 @@ export default function WalletConnectPanel({ address, privateKey }: Props) {
   
   return <section className="wc-panel" dir="rtl">
     <div className="dapp-section-heading"><h2>اتصال WalletConnect</h2><small>WalletKit · DotOne 505</small></div>
-    <p className="muted">URI اتصال DApp را اینجا وارد کن. فقط درخواست‌های شبکه DotOne پذیرفته می‌شوند.</p>
+    <p className="muted">در DAppهای سازگار، URI می‌تواند خودکار به این بخش تحویل شود؛ در غیر این صورت آن را دستی وارد کن. فقط نشست‌های شبکه DotOne پذیرفته می‌شوند و دسترسی نهایی نیازمند تأیید توست.</p>
     <textarea className="field wc-uri-input" value={uri} onChange={e => setUri(e.target.value)} placeholder="wc:…?relay-protocol=irn&symKey=…" rows={3} spellCheck={false}/>
     <div className="wc-actions">
       <button className="primary-btn" onClick={() => void pair()} disabled={busy || !uri.trim()}><Link2 size={16}/> {busy ? 'در حال اتصال…' : 'Pair / اتصال'}</button>
