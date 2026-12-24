@@ -1,14 +1,1202 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070a08" />
-    <meta name="description" content="DotOne Wallet — independent wallet foundation for DotOne Smart Chain." />
-    <title>DotOne Wallet — Your Assets. Your Control.</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DoTo Wallet — کیف پول شبکه DotOne</title>
+
+  <!-- Vazirmatn Font for crisp modern Persian typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-main: #0A0A0A;
+      --bg-surface: #141414;
+      --bg-surface-hover: #1C1C1C;
+      --accent: #D9F313;
+      --accent-olive: #6E7812;
+      --accent-soft: rgba(217, 243, 19, 0.12);
+      --text-primary: #F5F5F5;
+      --text-secondary: #8E8E93;
+      --border: #222222;
+      --danger: #FF5555;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #171A07 0%, #050505 58%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0;
+    }
+
+    @media (min-width: 460px) {
+      body {
+        padding: 16px;
+      }
+    }
+
+    /* Mobile-First App Container */
+    .app-shell {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-main);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 460px) {
+      .app-shell {
+        min-height: 820px;
+        max-height: 92vh;
+        border: 1px solid var(--border);
+        border-radius: 32px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(217, 243, 19, 0.05);
+      }
+    }
+
+    /* View Switching */
+    .view {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view.hidden-view {
+      display: none !important;
+    }
+
+    /* Ambient Glow Behind Onboarding Logo */
+    .ambient-glow {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(217, 243, 19, 0.1) 0%, rgba(217, 243, 19, 0.025) 48%, transparent 74%);
+      pointer-events: none;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    /* Particle Canvas */
+    #particleCanvas {
+      position: absolute;
+      inset: -44px;
+      width: calc(100% + 88px);
+      height: calc(100% + 88px);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Hero Stage */
+    .hero-stage {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      perspective: 900px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .logo-wrapper {
+      position: relative;
+      z-index: 2;
+      width: 204px;
+      height: 170px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Expanding Hairline Ring */
+    .hairline-ring {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 9999px;
+      border: 1px solid rgba(217, 243, 19, 0.35);
+      opacity: 0;
+      transform: scale(0.85);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .hairline-ring.pulse {
+      animation: ringExpand 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes ringExpand {
+      0% { opacity: 0.5; transform: scale(0.88); }
+      100% { opacity: 0; transform: scale(1.68); }
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--accent);
+      color: #0A0A0A;
+      font-weight: 700;
+      border-radius: 9999px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: #E5E5E5;
+      border: 1px solid var(--border);
+      font-weight: 500;
+      border-radius: 9999px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: #3D3D3D;
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    /* Pulsing Network Dot */
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: dotPulse 2s infinite ease-in-out;
+    }
+
+    .pulse-dot.offline {
+      background-color: #F59E0B;
+      box-shadow: 0 0 8px #F59E0B;
+      animation: none;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(217, 243, 19, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Balance Card */
+    .balance-card {
+      background: linear-gradient(145deg, #16180A 0%, #101010 100%);
+      border: 1px solid rgba(217, 243, 19, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .balance-card::after {
+      content: '';
+      position: absolute;
+      top: -40px;
+      left: -40px;
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, rgba(217, 243, 19, 0.14) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background-color: #161616;
+      color: var(--text-primary);
+      border: 1px solid #2A2A2A;
+      padding: 10px 20px;
+      border-radius: 9999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 100;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Custom Scrollbar for Dashboard */
+    .scroll-area {
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 388px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 22px;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="w-1.5 h-1.5 rounded-full bg-[#D9F313]"></span>
+    <span id="toastMessage">اعلان</span>
+  </div>
+
+  <!-- Main App Shell -->
+  <main class="app-shell">
+
+    <!-- ============================================================
+         VIEW 1: ONBOARDING VIEW
+         ============================================================ -->
+    <section id="onboardingView" class="view justify-between px-6 pt-7 pb-9">
+      <!-- Top Brand Label -->
+      <header class="w-full flex justify-center pt-1">
+        <span class="text-[0.9rem] font-semibold tracking-[0.2em] text-[#7A7A80] uppercase" dir="ltr">
+          DoTo • DotOne
+        </span>
+      </header>
+
+      <!-- Hero Section with Sharp Geometric W Logo + Particles -->
+      <div class="flex-1 flex flex-col items-center justify-center">
+        <div class="hero-stage" id="heroStage">
+          <div class="ambient-glow" id="ambientGlow"></div>
+          <div class="hairline-ring" id="hairlineRing"></div>
+          <canvas id="particleCanvas"></canvas>
+
+          <!-- Exact Flat Geometric W Logo (#D9F313 & #6E7812) -->
+          <div class="logo-wrapper" id="logoWrapper" aria-label="لوگوی DoTo Wallet">
+            <svg viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+              <!-- Left Tilted Stroke (-30deg) -->
+              <g transform="translate(62, 102) rotate(-30)">
+                <path
+                  d="M -13.2 12 C -8.6 21 -8.6 33 -13.2 42 L 13.2 42 C 8.6 33 8.6 21 13.2 12 Z"
+                  fill="#6E7812"
+                />
+                <rect x="-21" y="-72" width="42" height="90" rx="21" fill="#D9F313" />
+                <circle cx="0" cy="55" r="21" fill="#D9F313" />
+              </g>
+              <!-- Middle Tilted Stroke (-30deg) -->
+              <g transform="translate(136, 100) rotate(-30)">
+                <path
+                  d="M -13.2 -42 C -8.6 -33 -8.6 -21 -13.2 -12 L 13.2 -12 C 8.6 -21 8.6 -33 13.2 -42 Z"
+                  fill="#6E7812"
+                />
+                <circle cx="0" cy="-55" r="21" fill="#D9F313" />
+                <rect x="-21" y="-18" width="42" height="90" rx="21" fill="#D9F313" />
+              </g>
+              <!-- Standalone Right Dot -->
+              <circle cx="198" cy="96" r="20" fill="#D9F313" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="text-center mt-4 px-2">
+          <h1 class="text-[1.9rem] font-extrabold tracking-tight text-[#F5F5F5] leading-snug">
+            کیف پول <span dir="ltr" class="inline-block text-[#D9F313]">DoTo</span>
+          </h1>
+          <p class="mt-3 text-[0.95rem] leading-relaxed text-[#8E8E93] max-w-[300px] mx-auto">
+            امن، سریع و متصل به شبکه <span dir="ltr" class="text-[#F5F5F5] font-medium">DotOne Smart Chain</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <footer class="w-full flex flex-col gap-3 pt-4">
+        <button
+          type="button"
+          class="btn-primary w-full py-4 text-[0.98rem] cursor-pointer"
+          onclick="openDashboard()"
+        >
+          شروع کنید
+        </button>
+        <button
+          type="button"
+          class="btn-secondary w-full py-3.5 text-[0.94rem] cursor-pointer"
+          onclick="openAddressModal()"
+        >
+          وارد کردن کیف پول موجود
+        </button>
+      </footer>
+    </section>
+
+    <!-- ============================================================
+         VIEW 2: MAIN WALLET DASHBOARD (DotOne Smart Chain)
+         ============================================================ -->
+    <section id="dashboardView" class="view hidden-view">
+      <!-- Header -->
+      <header class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-[#181818]">
+        <div class="flex items-center gap-2.5">
+          <!-- Compact W Logo -->
+          <svg viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8">
+            <g transform="translate(62, 102) rotate(-30)">
+              <path d="M -13.2 12 C -8.6 21 -8.6 33 -13.2 42 L 13.2 42 C 8.6 33 8.6 21 13.2 12 Z" fill="#6E7812" />
+              <rect x="-21" y="-72" width="42" height="90" rx="21" fill="#D9F313" />
+              <circle cx="0" cy="55" r="21" fill="#D9F313" />
+            </g>
+            <g transform="translate(136, 100) rotate(-30)">
+              <path d="M -13.2 -42 C -8.6 -33 -8.6 -21 -13.2 -12 L 13.2 -12 C 8.6 -21 8.6 -33 13.2 -42 Z" fill="#6E7812" />
+              <circle cx="0" cy="-55" r="21" fill="#D9F313" />
+              <rect x="-21" y="-18" width="42" height="90" rx="21" fill="#D9F313" />
+            </g>
+            <circle cx="198" cy="96" r="20" fill="#D9F313" />
+          </svg>
+          <div>
+            <div class="text-[0.95rem] font-bold leading-none text-[#F5F5F5]" dir="ltr">DoTo Wallet</div>
+            <div class="text-[0.68rem] text-[#8E8E93] mt-1 font-mono" id="blockNumberText" dir="ltr">#—</div>
+          </div>
+        </div>
+
+        <!-- Network Status Badge -->
+        <button
+          type="button"
+          onclick="openSettingsModal()"
+          class="flex items-center gap-2 bg-[#141414] border border-[#222222] hover:border-[#6E7812] px-3 py-1.5 rounded-full transition cursor-pointer"
+        >
+          <span class="pulse-dot" id="networkDot"></span>
+          <span class="text-[0.74rem] font-semibold text-[#F5F5F5]" dir="ltr">DotOne • 505</span>
+        </button>
+      </header>
+
+      <!-- Scrollable Dashboard Content -->
+      <div class="scroll-area flex-1 px-5 pt-4 pb-5 flex flex-col gap-4">
+
+        <!-- CORS / Offline Fallback Banner (Hidden when RPC succeeds) -->
+        <div id="fallbackBanner" class="hidden bg-[#1D180A] border border-[#6E7812]/60 rounded-2xl px-3.5 py-2.5 text-[0.76rem] text-[#E5E0A0] leading-relaxed">
+          اتصال مستقیم به RPC در این مرورگر محدود شده (CORS/آفلاین). برای تست، داده‌های نمونه نمایش داده می‌شود.
+        </div>
+
+        <!-- Balance Card -->
+        <div class="balance-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2 text-[0.84rem] text-[#8E8E93]">
+              <span>موجودی کل</span>
+              <button type="button" onclick="toggleBalance()" class="hover:text-[#D9F313] transition cursor-pointer" title="مخفی/نمایش موجودی">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onclick="refreshWalletData()"
+              class="w-8 h-8 rounded-full bg-[#1C1C1C] border border-[#2A2A2A] hover:border-[#D9F313] flex items-center justify-center text-[#8E8E93] hover:text-[#D9F313] transition cursor-pointer"
+              title="به‌روزرسانی موجودی و تراکنش‌ها"
+            >
+              <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                <path d="M16 16h5v5"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-baseline gap-2 min-h-[46px]" dir="ltr">
+            <span id="balanceLoader" class="spinner hidden"></span>
+            <div id="balanceValue" class="text-[2rem] font-extrabold tracking-tight text-[#F5F5F5]">0.0000</div>
+            <span class="text-[1rem] font-bold text-[#D9F313]">DOTO</span>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
+            <span id="displayAddress" class="text-[0.78rem] font-mono text-[#8E8E93]" dir="ltr">0x0000...0000</span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="copyAddress()"
+                class="text-[0.72rem] font-semibold px-3 py-1.5 rounded-full bg-[#1C1C1C] border border-[#2A2A2A] text-[#D9F313] hover:bg-[#D9F313] hover:text-[#0A0A0A] transition cursor-pointer"
+              >
+                کپی
+              </button>
+              <button
+                type="button"
+                onclick="openAddressModal()"
+                class="text-[0.72rem] font-medium px-3 py-1.5 rounded-full bg-transparent border border-[#2A2A2A] text-[#E5E5E5] hover:border-[#6E7812] transition cursor-pointer"
+              >
+                تغییر آدرس
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-4 gap-2.5">
+          <button type="button" onclick="showToast('بخش ارسال DOTO به‌زودی فعال می‌شود')" class="flex flex-col items-center gap-2 group cursor-pointer">
+            <div class="w-14 h-14 rounded-2xl bg-[#D9F313] text-[#0A0A0A] flex items-center justify-center text-xl font-bold shadow-[0_8px_20px_rgba(217,243,19,0.2)] group-hover:-translate-y-0.5 transition">↑</div>
+            <span class="text-[0.76rem] font-semibold text-[#D9F313]">ارسال</span>
+          </button>
+          <button type="button" onclick="copyAddress()" class="flex flex-col items-center gap-2 group cursor-pointer">
+            <div class="w-14 h-14 rounded-2xl bg-[#141414] border border-[#222222] text-[#F5F5F5] flex items-center justify-center text-xl font-bold group-hover:border-[#D9F313] group-hover:-translate-y-0.5 transition">↓</div>
+            <span class="text-[0.76rem] font-medium text-[#8E8E93]">دریافت</span>
+          </button>
+          <button type="button" onclick="showToast('مبدل DOTO به‌زودی فعال می‌شود')" class="flex flex-col items-center gap-2 group cursor-pointer">
+            <div class="w-14 h-14 rounded-2xl bg-[#141414] border border-[#222222] text-[#F5F5F5] flex items-center justify-center text-xl font-bold group-hover:border-[#D9F313] group-hover:-translate-y-0.5 transition">⇄</div>
+            <span class="text-[0.76rem] font-medium text-[#8E8E93]">تبدیل</span>
+          </button>
+          <a href="https://dotscan.one" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-2 group">
+            <div class="w-14 h-14 rounded-2xl bg-[#141414] border border-[#222222] text-[#F5F5F5] flex items-center justify-center group-hover:border-[#D9F313] group-hover:-translate-y-0.5 transition">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <span class="text-[0.76rem] font-medium text-[#8E8E93]">اکسپلورر</span>
+          </a>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex bg-[#141414] border border-[#222222] p-1 rounded-2xl">
+          <button type="button" id="tabAssetsBtn" onclick="switchTab('assets')" class="flex-1 py-2 text-[0.84rem] font-bold rounded-xl bg-[#D9F313] text-[#0A0A0A] transition cursor-pointer">
+            دارایی‌ها
+          </button>
+          <button type="button" id="tabHistoryBtn" onclick="switchTab('history')" class="flex-1 py-2 text-[0.84rem] font-semibold rounded-xl text-[#8E8E93] transition cursor-pointer">
+            تراکنش‌های اخیر
+          </button>
+        </div>
+
+        <!-- Tab Content: Assets -->
+        <div id="assetsPanel" class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between p-3.5 rounded-2xl bg-[#141414] border border-[#222222] hover:border-[#6E7812] transition">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-[#D9F313]/12 border border-[#D9F313]/25 text-[#D9F313] font-extrabold text-[0.78rem] flex items-center justify-center" dir="ltr">
+                DOTO
+              </div>
+              <div>
+                <div class="text-[0.92rem] font-bold text-[#F5F5F5]">DotOne</div>
+                <div class="text-[0.74rem] text-[#8E8E93]">توکن بومی شبکه • Chain 505</div>
+              </div>
+            </div>
+            <div class="text-left" dir="ltr">
+              <div id="assetDotoBalance" class="text-[0.92rem] font-bold text-[#F5F5F5]">0.0000</div>
+              <div class="text-[0.72rem] font-semibold text-[#D9F313]">DOTO</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Content: Transaction History -->
+        <div id="historyPanel" class="hidden flex-col gap-2.5">
+          <div id="txListContainer" class="flex flex-col gap-2.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Navigation -->
+      <nav class="grid grid-cols-4 border-t border-[#222222] bg-[#0D0D0D] py-3 px-2">
+        <button type="button" class="flex flex-col items-center gap-1 text-[#D9F313] text-[0.7rem] font-semibold cursor-pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+            <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path>
+          </svg>
+          <span>کیف پول</span>
+        </button>
+        <button type="button" onclick="showToast('بخش تبدیل به‌زودی فعال می‌شود')" class="flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F5] text-[0.7rem] transition cursor-pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path>
+          </svg>
+          <span>تبدیل</span>
+        </button>
+        <a href="https://dotscan.one" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F5] text-[0.7rem] transition">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+          <span>اکسپلور</span>
+        </a>
+        <button type="button" onclick="openSettingsModal()" class="flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F5] text-[0.7rem] transition cursor-pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path>
+          </svg>
+          <span>تنظیمات</span>
+        </button>
+      </nav>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: IMPORT / CHANGE EVM ADDRESS -->
+  <div id="addressModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'addressModal')">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-[1.05rem] font-bold text-[#F5F5F5]">وارد کردن آدرس کیف پول</h2>
+        <button type="button" onclick="closeModal('addressModal')" class="text-[#8E8E93] hover:text-[#F5F5F5] text-xl leading-none cursor-pointer">×</button>
+      </div>
+      <p class="text-[0.8rem] text-[#8E8E93] mb-3 leading-relaxed">
+        آدرس شبکه EVM خود (<span dir="ltr" class="font-mono text-[#D9F313]">0x...</span>) را وارد کنید تا موجودی و تراکنش‌ها از شبکه <span dir="ltr">DotOne</span> خوانده شوند.
+      </p>
+      <input
+        id="addressInput"
+        type="text"
+        dir="ltr"
+        placeholder="0x0000000000000000000000000000000000000000"
+        class="w-full bg-[#0A0A0A] border border-[#2A2A2A] focus:border-[#D9F313] rounded-2xl px-4 py-3 text-[0.82rem] font-mono text-[#F5F5F5] outline-none transition"
+      />
+      <p id="addressError" class="hidden text-[0.75rem] text-[#FF5555] mt-2">آدرس معتبر نیست. باید با 0x شروع شود و ۴۲ کاراکتر باشد.</p>
+      <div class="flex gap-2.5 mt-4">
+        <button type="button" onclick="submitAddress()" class="btn-primary flex-1 py-3 text-[0.9rem] cursor-pointer">
+          بررسی و نمایش
+        </button>
+        <button type="button" onclick="closeModal('addressModal')" class="btn-secondary px-5 py-3 text-[0.9rem] cursor-pointer">
+          انصراف
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: NETWORK SETTINGS & DETAILS -->
+  <div id="settingsModal" class="modal-backdrop" onclick="handleBackdropClick(event, 'settingsModal')">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-[1.05rem] font-bold text-[#F5F5F5]">اطلاعات شبکه DotOne</h2>
+        <button type="button" onclick="closeModal('settingsModal')" class="text-[#8E8E93] hover:text-[#F5F5F5] text-xl leading-none cursor-pointer">×</button>
+      </div>
+      <div class="flex flex-col gap-2.5 text-[0.78rem]" dir="ltr">
+        <div class="bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 flex justify-between">
+          <span class="text-[#8E8E93]">Network</span>
+          <span class="text-[#F5F5F5] font-semibold">DotOne Smart Chain</span>
+        </div>
+        <div class="bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 flex justify-between">
+          <span class="text-[#8E8E93]">Chain ID</span>
+          <span class="text-[#D9F313] font-mono font-semibold">505 (0x1f9)</span>
+        </div>
+        <div class="bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 flex flex-col gap-1">
+          <span class="text-[#8E8E93]">HTTPS RPC</span>
+          <span class="text-[#F5F5F5] font-mono break-all">https://rpc.dotone.online</span>
+        </div>
+        <div class="bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 flex flex-col gap-1">
+          <span class="text-[#8E8E93]">WebSocket RPC</span>
+          <span class="text-[#F5F5F5] font-mono break-all">wss://ws.dotone.online</span>
+        </div>
+        <div class="bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 flex flex-col gap-1">
+          <span class="text-[#8E8E93]">Explorer API</span>
+          <span class="text-[#F5F5F5] font-mono break-all">https://dotscan.one/api/</span>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 mt-5">
+        <button type="button" onclick="backToOnboarding()" class="btn-secondary w-full py-3 text-[0.88rem] cursor-pointer">
+          بازگشت به صفحه شروع
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       DOTONE SMART CHAIN CONFIGURATION
+       ============================================================ */
+    const DOTONE_NETWORK = {
+      name: "DotOne Smart Chain",
+      symbol: "DOTO",
+      chainId: 505,
+      chainIdHex: "0x1f9",
+      rpcUrl: "https://rpc.dotone.online",
+      wsUrl: "wss://ws.dotone.online",
+      explorerUrl: "https://dotscan.one",
+      explorerApi: "https://dotscan.one/api/"
+    };
+
+    const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+
+    let currentAddress = "0x0000000000000000000000000000000000000000";
+    let currentDotoBalance = "0.0000";
+    let isBalanceHidden = false;
+    let wsConnection = null;
+    let wsReconnectTimer = null;
+
+    /* ============================================================
+       UTILITIES & UI HELPERS
+       ============================================================ */
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function truncateAddress(addr) {
+      if (!addr || addr.length < 12) return addr;
+      return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    }
+
+    function formatWeiToDoto(hexOrDecWei) {
+      try {
+        const wei = BigInt(hexOrDecWei);
+        const divisor = BigInt(10 ** 18);
+        const whole = wei / divisor;
+        const remainder = wei % divisor;
+        const decimals = remainder.toString().padStart(18, '0').slice(0, 4);
+        return `${whole.toLocaleString('en-US')}.${decimals}`;
+      } catch {
+        return "0.0000";
+      }
+    }
+
+    function copyAddress() {
+      const fallbackCopy = () => {
+        const temp = document.createElement('textarea');
+        temp.value = currentAddress;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('آدرس کیف پول کپی شد');
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentAddress)
+          .then(() => showToast('آدرس کیف پول کپی شد'))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function toggleBalance() {
+      isBalanceHidden = !isBalanceHidden;
+      renderBalanceText();
+    }
+
+    function renderBalanceText() {
+      const balEl = document.getElementById('balanceValue');
+      const assetEl = document.getElementById('assetDotoBalance');
+      balEl.textContent = isBalanceHidden ? '••••••' : currentDotoBalance;
+      assetEl.textContent = isBalanceHidden ? '••••' : currentDotoBalance;
+    }
+
+    function switchTab(tab) {
+      const assetsBtn = document.getElementById('tabAssetsBtn');
+      const historyBtn = document.getElementById('tabHistoryBtn');
+      const assetsPanel = document.getElementById('assetsPanel');
+      const historyPanel = document.getElementById('historyPanel');
+
+      if (tab === 'assets') {
+        assetsBtn.className = 'flex-1 py-2 text-[0.84rem] font-bold rounded-xl bg-[#D9F313] text-[#0A0A0A] transition cursor-pointer';
+        historyBtn.className = 'flex-1 py-2 text-[0.84rem] font-semibold rounded-xl text-[#8E8E93] transition cursor-pointer';
+        assetsPanel.classList.remove('hidden');
+        historyPanel.classList.add('hidden');
+      } else {
+        historyBtn.className = 'flex-1 py-2 text-[0.84rem] font-bold rounded-xl bg-[#D9F313] text-[#0A0A0A] transition cursor-pointer';
+        assetsBtn.className = 'flex-1 py-2 text-[0.84rem] font-semibold rounded-xl text-[#8E8E93] transition cursor-pointer';
+        historyPanel.classList.remove('hidden');
+        historyPanel.classList.add('flex');
+        assetsPanel.classList.add('hidden');
+      }
+    }
+
+    /* ============================================================
+       MODALS & NAVIGATION
+       ============================================================ */
+    function openDashboard() {
+      document.getElementById('onboardingView').classList.add('hidden-view');
+      document.getElementById('dashboardView').classList.remove('hidden-view');
+      document.getElementById('displayAddress').textContent = truncateAddress(currentAddress);
+      refreshWalletData();
+      connectDotOneWebSocket();
+    }
+
+    function backToOnboarding() {
+      closeModal('settingsModal');
+      document.getElementById('dashboardView').classList.add('hidden-view');
+      document.getElementById('onboardingView').classList.remove('hidden-view');
+      if (wsConnection) {
+        try { wsConnection.close(); } catch {}
+        wsConnection = null;
+      }
+    }
+
+    function openAddressModal() {
+      document.getElementById('addressError').classList.add('hidden');
+      document.getElementById('addressInput').value = currentAddress === '0x0000000000000000000000000000000000000000' ? '' : currentAddress;
+      document.getElementById('addressModal').classList.add('open');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function handleBackdropClick(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function submitAddress() {
+      const val = document.getElementById('addressInput').value.trim();
+      const errEl = document.getElementById('addressError');
+      if (!EVM_ADDRESS_REGEX.test(val)) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      currentAddress = val;
+      closeModal('addressModal');
+      openDashboard();
+      showToast('آدرس شبکه DotOne به‌روزرسانی شد');
+    }
+
+    /* ============================================================
+       DOTONE JSON-RPC, WEBSOCKET & EXPLORER API
+       ============================================================ */
+    async function rpcCall(method, params = []) {
+      const response = await fetch(DOTONE_NETWORK.rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", method, params, id: Date.now() })
+      });
+      if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message || 'RPC Error');
+      return data.result;
+    }
+
+    async function refreshWalletData() {
+      const loader = document.getElementById('balanceLoader');
+      const fallbackBanner = document.getElementById('fallbackBanner');
+      const dot = document.getElementById('networkDot');
+
+      loader.classList.remove('hidden');
+
+      try {
+        const [blockHex, balanceHex] = await Promise.all([
+          rpcCall("eth_blockNumber"),
+          rpcCall("eth_getBalance", [currentAddress, "latest"])
+        ]);
+
+        const blockNum = parseInt(blockHex, 16);
+        document.getElementById('blockNumberText').textContent = `#${blockNum.toLocaleString('en-US')}`;
+        currentDotoBalance = formatWeiToDoto(balanceHex);
+        renderBalanceText();
+
+        fallbackBanner.classList.add('hidden');
+        dot.classList.remove('offline');
+      } catch (err) {
+        console.warn("DotOne RPC fallback triggered:", err);
+        currentDotoBalance = "1,245.5000";
+        renderBalanceText();
+        document.getElementById('blockNumberText').textContent = "#offline";
+        fallbackBanner.classList.remove('hidden');
+        dot.classList.add('offline');
+      } finally {
+        loader.classList.add('hidden');
+      }
+
+      fetchTxHistory();
+    }
+
+    async function fetchTxHistory() {
+      const container = document.getElementById('txListContainer');
+      container.innerHTML = `<div class="text-center py-8 text-[0.82rem] text-[#8E8E93] flex items-center justify-center gap-2"><span class="spinner"></span><span>در حال دریافت تراکنش‌ها...</span></div>`;
+
+      try {
+        const url = `${DOTONE_NETWORK.explorerApi}?module=account&action=txlist&address=${encodeURIComponent(currentAddress)}&page=1&offset=20`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Explorer API failed');
+        const data = await res.json();
+
+        const txs = Array.isArray(data.result) ? data.result : [];
+        if (txs.length === 0) {
+          container.innerHTML = `<div class="p-6 rounded-2xl bg-[#141414] border border-[#222222] text-center text-[0.82rem] text-[#8E8E93]">هنوز تراکنشی برای این آدرس ثبت نشده است.</div>`;
+          return;
+        }
+
+        container.innerHTML = txs.slice(0, 12).map(tx => {
+          const isIncoming = tx.to && tx.to.toLowerCase() === currentAddress.toLowerCase();
+          const dotoVal = formatWeiToDoto(tx.value || "0");
+          const timeStr = tx.timeStamp ? new Date(Number(tx.timeStamp) * 1000).toLocaleDateString('fa-IR') : 'نامشخص';
+          const shortHash = tx.hash ? `${tx.hash.slice(0, 8)}...${tx.hash.slice(-6)}` : '—';
+
+          return `
+            <a href="${DOTONE_NETWORK.explorerUrl}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between p-3.5 rounded-2xl bg-[#141414] border border-[#222222] hover:border-[#6E7812] transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl ${isIncoming ? 'bg-[#D9F313]/12 text-[#D9F313]' : 'bg-[#1F1F1F] text-[#F5F5F5]'} flex items-center justify-center font-bold">
+                  ${isIncoming ? '↓' : '↑'}
+                </div>
+                <div>
+                  <div class="text-[0.86rem] font-bold text-[#F5F5F5]">${isIncoming ? 'دریافت DOTO' : 'ارسال DOTO'}</div>
+                  <div class="text-[0.72rem] text-[#8E8E93] font-mono" dir="ltr">${shortHash} • ${timeStr}</div>
+                </div>
+              </div>
+              <div class="text-left" dir="ltr">
+                <div class="text-[0.86rem] font-bold ${isIncoming ? 'text-[#D9F313]' : 'text-[#F5F5F5]'}">
+                  ${isIncoming ? '+' : '-'}${dotoVal}
+                </div>
+                <div class="text-[0.7rem] text-[#8E8E93]">DOTO</div>
+              </div>
+            </a>
+          `;
+        }).join('');
+      } catch (err) {
+        console.warn("Explorer API fallback:", err);
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#141414] border border-[#222222] text-center text-[0.78rem] text-[#8E8E93] leading-relaxed">
+            امکان خواندن مستقیم لیست تراکنش‌ها از API اکسپلورر وجود ندارد.
+            <a href="${DOTONE_NETWORK.explorerUrl}/address/${currentAddress}" target="_blank" rel="noopener noreferrer" class="block mt-2 text-[#D9F313] font-semibold">
+              مشاهده در DotScan ↗
+            </a>
+          </div>
+        `;
+      }
+    }
+
+    function connectDotOneWebSocket() {
+      if (wsConnection && wsConnection.readyState === WebSocket.OPEN) return;
+      clearTimeout(wsReconnectTimer);
+
+      try {
+        wsConnection = new WebSocket(DOTONE_NETWORK.wsUrl);
+        wsConnection.onopen = () => {
+          wsConnection.send(JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "eth_subscribe",
+            params: ["newHeads"]
+          }));
+          document.getElementById('networkDot').classList.remove('offline');
+        };
+        wsConnection.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            const hexNum = msg?.params?.result?.number;
+            if (hexNum) {
+              const blockNum = parseInt(hexNum, 16);
+              document.getElementById('blockNumberText').textContent = `#${blockNum.toLocaleString('en-US')}`;
+            }
+          } catch {}
+        };
+        wsConnection.onerror = () => {
+          document.getElementById('networkDot').classList.add('offline');
+        };
+        wsConnection.onclose = () => {
+          if (!document.getElementById('dashboardView').classList.contains('hidden-view')) {
+            wsReconnectTimer = setTimeout(connectDotOneWebSocket, 10000);
+          }
+        };
+      } catch {
+        document.getElementById('networkDot').classList.add('offline');
+      }
+    }
+
+    /* ============================================================
+       ONBOARDING 3D SPRING TILT & PARTICLE BURST
+       ============================================================ */
+    const stage = document.getElementById('heroStage');
+    const logoWrapper = document.getElementById('logoWrapper');
+    const ring = document.getElementById('hairlineRing');
+    const glow = document.getElementById('ambientGlow');
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let targetRx = 0, targetRy = 0, currentRx = 0, currentRy = 0, velRx = 0, velRy = 0;
+    let isPointerActive = false, isHovering = false, animTime = 0, lastEmitTime = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const orbiters = [
+      { angle: 0.4, radiusX: 112, radiusY: 82, speed: 0.011, size: 13, kind: 'token', glyph: '.1', color: '#D9F313', alpha: 0.8 },
+      { angle: 1.9, radiusX: 118, radiusY: 86, speed: -0.009, size: 5, kind: 'dot', color: '#6E7812', alpha: 0.72 },
+      { angle: 3.3, radiusX: 110, radiusY: 80, speed: 0.012, size: 12, kind: 'token', glyph: '0', color: '#F5F5F5', alpha: 0.65 },
+      { angle: 4.5, radiusX: 120, radiusY: 88, speed: -0.008, size: 9, kind: 'diamond', color: '#D9F313', alpha: 0.8 },
+      { angle: 5.5, radiusX: 114, radiusY: 84, speed: 0.01, size: 12, kind: 'token', glyph: '1', color: '#D9F313', alpha: 0.7 }
+    ];
+
+    const burstParticles = [];
+    const glyphs = ['.1', '0', '1'];
+
+    function spawnBurst(count = 10, boostSpeed = 1) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2, cy = rect.height / 2;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const speed = (1.1 + Math.random() * 1.9) * boostSpeed;
+        const roll = Math.random();
+        const kind = roll < 0.48 ? 'token' : roll < 0.76 ? 'diamond' : 'dot';
+        const paletteRoll = Math.random();
+        const color = paletteRoll < 0.62 ? '#D9F313' : paletteRoll < 0.85 ? '#6E7812' : '#F5F5F5';
+
+        burstParticles.push({
+          x: cx + Math.cos(angle) * 42,
+          y: cy + Math.sin(angle) * 34,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          kind,
+          glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+          color,
+          size: kind === 'token' ? 11 + Math.random() * 4 : kind === 'diamond' ? 7 + Math.random() * 5 : 3.5 + Math.random() * 2.5,
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.08,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.012
+        });
+      }
+      if (burstParticles.length > 75) burstParticles.splice(0, burstParticles.length - 75);
+    }
+
+    function drawDiamond(x, y, r, rot, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.25);
+      ctx.quadraticCurveTo(r * 0.18, -r * 0.18, r, 0);
+      ctx.quadraticCurveTo(r * 0.18, r * 0.18, 0, r * 1.25);
+      ctx.quadraticCurveTo(-r * 0.18, r * 0.18, -r, 0);
+      ctx.quadraticCurveTo(-r * 0.18, -r * 0.18, 0, -r * 1.25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const cx = rect.width / 2, cy = rect.height / 2;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const boost = isPointerActive || isHovering ? 1.45 : 1;
+      for (const orb of orbiters) {
+        orb.angle += orb.speed * boost;
+        const x = cx + Math.cos(orb.angle) * orb.radiusX;
+        const y = cy + Math.sin(orb.angle) * orb.radiusY;
+        if (orb.kind === 'token') {
+          ctx.save();
+          ctx.globalAlpha = orb.alpha;
+          ctx.fillStyle = orb.color;
+          ctx.font = `700 ${orb.size}px Vazirmatn, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(orb.glyph, x, y);
+          ctx.restore();
+        } else if (orb.kind === 'diamond') {
+          drawDiamond(x, y, orb.size * 0.65, orb.angle * 1.4, orb.color, orb.alpha);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = orb.alpha;
+          ctx.fillStyle = orb.color;
+          ctx.beginPath();
+          ctx.arc(x, y, orb.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.965;
+        p.vy *= 0.965;
+        p.rotation += p.vRot;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+        if (p.kind === 'token') {
+          ctx.save();
+          ctx.globalAlpha = p.life * 0.92;
+          ctx.fillStyle = p.color;
+          ctx.font = `700 ${p.size}px Vazirmatn, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.glyph, p.x, p.y);
+          ctx.restore();
+        } else if (p.kind === 'diamond') {
+          drawDiamond(p.x, p.y, p.size * 0.65 * p.life + 2, p.rotation, p.color, p.life * 0.9);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = p.life * 0.85;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function triggerRing() {
+      ring.classList.remove('pulse');
+      void ring.offsetWidth;
+      ring.classList.add('pulse');
+    }
+
+    function updateTilt(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      const nx = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const ny = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      targetRy = Math.max(-1, Math.min(1, nx)) * 16;
+      targetRx = -Math.max(-1, Math.min(1, ny)) * 14;
+    }
+
+    stage.addEventListener('pointerenter', () => {
+      isHovering = true;
+      glow.style.transform = 'scale(1.12)';
+      spawnBurst(7, 0.85);
+    });
+
+    stage.addEventListener('pointerdown', (e) => {
+      isPointerActive = true;
+      updateTilt(e.clientX, e.clientY);
+      triggerRing();
+      spawnBurst(14, 1.35);
+      glow.style.transform = 'scale(1.18)';
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      updateTilt(e.clientX, e.clientY);
+      const now = performance.now();
+      if ((isPointerActive || e.pointerType === 'mouse') && now - lastEmitTime > 170) {
+        lastEmitTime = now;
+        spawnBurst(3, isPointerActive ? 1.2 : 0.75);
+      }
+    });
+
+    function resetTilt() {
+      isPointerActive = false;
+      isHovering = false;
+      targetRx = 0;
+      targetRy = 0;
+      glow.style.transform = 'scale(1)';
+    }
+
+    stage.addEventListener('pointerup', resetTilt);
+    stage.addEventListener('pointerleave', resetTilt);
+    stage.addEventListener('pointercancel', resetTilt);
+
+    function animate() {
+      animTime += 0.022;
+      const floatY = Math.sin(animTime) * 5;
+      const breathScale = 1 + Math.sin(animTime * 0.85) * 0.015;
+      velRx = (velRx + (targetRx - currentRx) * 0.09) * 0.82;
+      velRy = (velRy + (targetRy - currentRy) * 0.09) * 0.82;
+      currentRx += velRx;
+      currentRy += velRy;
+
+      logoWrapper.style.transform =
+        `translateY(${floatY.toFixed(2)}px) rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg) scale(${breathScale.toFixed(4)})`;
+
+      if (!document.getElementById('onboardingView').classList.contains('hidden-view')) {
+        drawParticles();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      animate();
+    };
+  </script>
+</body>
 </html>
