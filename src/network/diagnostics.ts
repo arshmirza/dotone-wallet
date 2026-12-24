@@ -67,9 +67,10 @@ export function testDotOneWebSocket(url: string, timeoutMs = 7_000): Promise<Rpc
     };
     const timer = setTimeout(() => finish({ name: url, ok: false, error: "WebSocket connection timed out." }), timeoutMs);
     try {
-      socket = new WebSocket(url);
-      socket.onopen = () => socket.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_chainId", params: [], id: 1 }));
-      socket.onmessage = (event) => {
+      const ws = new WebSocket(url);
+      socket = ws;
+      ws.onopen = () => ws.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_chainId", params: [], id: 1 }));
+      ws.onmessage = (event) => {
         try {
           const response = JSON.parse(String(event.data)) as { result?: string; error?: { message?: string } };
           finish(response.result
@@ -79,7 +80,7 @@ export function testDotOneWebSocket(url: string, timeoutMs = 7_000): Promise<Rpc
           finish({ name: url, ok: false, error: "Invalid JSON-RPC response." });
         }
       };
-      socket.onerror = () => finish({ name: url, ok: false, error: "WebSocket connection failed." });
+      ws.onerror = () => finish({ name: url, ok: false, error: "WebSocket connection failed." });
     } catch (error) {
       finish({ name: url, ok: false, error: error instanceof Error ? error.message : "WebSocket connection failed." });
     }
