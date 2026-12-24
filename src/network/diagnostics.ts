@@ -57,7 +57,7 @@ export function testDotOneWebSocket(url: string, timeoutMs = 7_000): Promise<Rpc
   }
   return new Promise((resolve) => {
     let settled = false;
-    let socket: WebSocket;
+    let socket: WebSocket | undefined;
     const finish = (result: RpcCheck) => {
       if (settled) return;
       settled = true;
