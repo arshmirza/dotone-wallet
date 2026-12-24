@@ -45,3 +45,12 @@ No GPL/AGPL wallet source or wallet SDK is copied into this project. Review all 
 
 ## Interface refresh
 The web preview now has a redesigned mobile-first landing experience with a live DotOne network indicator, wallet onboarding actions, public-address balance lookup, and a consistent dark/neon-green visual system. The visual balance card is illustrative and does not represent a real wallet balance. The existing wallet flows remain experimental; see the production-readiness limitations above.
+
+
+## Integration foundation (current branch)
+- Read-only diagnostics for `eth_chainId`, `eth_blockNumber`, `eth_gasPrice`, and `eth_getBalance`.
+- WebSocket endpoint comparison for `wss://rpc.dotone.online/ws` and `wss://ws.dotone.online`; neither endpoint is assumed to be working until tested from a real device.
+- A DotMarket adapter boundary that rejects invalid data and reports `Unavailable` when the endpoint contract is not verified. The exact pricing/token/logo API is still under investigation; no guessed endpoint or price is used.
+- Architecture and verification notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/NETWORK-TESTING.md](docs/NETWORK-TESTING.md).
+
+The new diagnostics are read-only and do not request wallet access or broadcast transactions. The existing user-initiated send flow remains separate. This branch is a foundation, not a production security certification.
