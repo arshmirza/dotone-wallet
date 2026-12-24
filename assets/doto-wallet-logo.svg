@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-labelledby="title">
+<title id="title">DoTo Wallet W logo</title>
+<g fill="#D9F313">
+  <rect x="83" y="115" width="105" height="275" rx="52.5" transform="rotate(-30 135.5 252.5)"/>
+  <circle cx="185" cy="382" r="52"/>
+  <circle cx="250" cy="112" r="52"/>
+  <rect x="282" y="185" width="105" height="275" rx="52.5" transform="rotate(-30 334.5 322.5)"/>
+  <circle cx="430" cy="205" r="52"/>
+</g>
+</svg>
