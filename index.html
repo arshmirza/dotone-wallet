@@ -456,7 +456,7 @@
 
         <!-- CORS / Offline Fallback Banner (Hidden when RPC succeeds) -->
         <div id="fallbackBanner" class="hidden bg-[#1D180A] border border-[#6E7812]/60 rounded-2xl px-3.5 py-2.5 text-[0.76rem] text-[#E5E0A0] leading-relaxed">
-          اتصال مستقیم به RPC در این مرورگر محدود شده (CORS/آفلاین). برای تست، داده‌های نمونه نمایش داده می‌شود.
+          اتصال به RPC برقرار نشد؛ موجودی فعلاً قابل دریافت نیست. پس از برقراری اتصال دوباره تلاش کن.
         </div>
 
         <!-- Balance Card -->
@@ -872,7 +872,7 @@
         dot.classList.remove('offline');
       } catch (err) {
         console.warn("DotOne RPC fallback triggered:", err);
-        currentDotoBalance = "1,245.5000";
+        currentDotoBalance = "—";
         renderBalanceText();
         document.getElementById('blockNumberText').textContent = "#offline";
         fallbackBanner.classList.remove('hidden');
