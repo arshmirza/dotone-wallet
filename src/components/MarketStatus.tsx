@@ -1,5 +1,3 @@
-import { getDotMarketAsset } from "../market/dotmarket";
-
 export function MarketStatus() {
   return <section className="network-strip">
     <div><span className="section-kicker">DOTMARKET</span><strong>قیمت و لوگوی دارایی‌ها</strong><small>اتصال فقط پس از تأیید API رسمی فعال می‌شود.</small></div>
