@@ -1,47 +1,24 @@
-# DotOne Wallet — independent web wallet foundation
+# DotOne Web3 Wallet
 
-Independent implementation for DotOne Smart Chain. This repository does not copy or fork another wallet application.
+A mobile-first Web3 wallet interface prototype built with React, TypeScript, and Vite.
 
-## Implemented in the current web preview
-- React + TypeScript + Vite
-- DotOne network configuration (chain ID 505)
-- Live RPC connectivity and latest block
-- BIP-39 12-word wallet creation and recovery
-- Four-digit app PIN gate (not an encryption key)
-- Browser IndexedDB vault using a random AES-256-GCM key
-- Native DOTO balance lookup and refresh
-- DOTO transaction signing and broadcast through the configured RPC
-- Recent native transaction history through the DotScan-compatible account API
-- Explorer links for account and transaction details
+## Current status
 
-## Not yet production-ready
-- The browser vault stores its non-extractable CryptoKey in the same browser origin as the encrypted phrase. This is not a strong security boundary against XSS, malicious extensions, or a compromised browser profile.
-- A four-digit PIN has only 10,000 possible values and must not be treated as strong authentication.
-- A web page cannot provide a secure native mobile keystore or a trusted in-app DApp browser by itself.
-- Transaction history depends on explorer API availability and CORS policy.
-- Token discovery, ERC-20 transfers, transaction simulation, fee review, nonce management, multi-account management, EIP-1193/EIP-6963 DApp connectivity, and native Android/iOS secure storage still require implementation and testing.
-- No independent security audit or complete dependency/license audit has been performed.
-
-**Do not use this experimental web preview to store meaningful funds.** Always keep the recovery phrase offline and never share it.
-
-## DotOne mainnet
-- Chain ID: 505 (0x1f9)
-- RPC: https://rpc.dotone.online
-- WebSocket: wss://ws.dotone.online
-- Native currency: DOTO (18 decimals)
-- Explorer: https://dotscan.one
+This first commit contains a responsive dashboard UI with clearly marked demo balances and placeholder actions. It does **not** create keys, connect to networks, sign transactions, or hold real funds.
 
 ## Development
 
-```bash
-npm install
-npm run dev
-npm run build
-```
+- Install dependencies: `npm install`
+- Start local development: `npm run dev`
+- Production build: `npm run build`
 
-## License policy
-No GPL/AGPL wallet source or wallet SDK is copied into this project. Review all direct and transitive dependency licenses before release.
+## Security roadmap
 
+1. Threat model and chain-specific architecture.
+2. Audited wallet/key-management libraries and secure local key storage.
+3. Recovery flow with careful secret handling.
+4. Read-only balance and transaction integrations.
+5. Transaction construction, simulation, and explicit signing.
+6. Independent security review before any real-funds release.
 
-## Interface refresh
-The web preview now has a redesigned mobile-first landing experience with a live DotOne network indicator, wallet onboarding actions, public-address balance lookup, and a consistent dark/neon-green visual system. The visual balance card is illustrative and does not represent a real wallet balance. The existing wallet flows remain experimental; see the production-readiness limitations above.
+Never enter a real seed phrase or private key into this prototype.
