@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Opening DotOne Wallet…</title>
+    <script>
+      (function () {
+        // WalletConnect opens /wc?uri=...; forward the original request
+        // to the app root without losing the URI or any return parameters.
+        var walletUrl = new URL(window.location.href);
+        walletUrl.pathname = walletUrl.pathname.replace(/\/wc\/?$/, '/');
+        walletUrl.search = window.location.search;
+        walletUrl.hash = window.location.hash;
+        window.location.replace(walletUrl.href);
+      })();
+    </script>
+  </head>
+  <body>Opening DotOne Wallet…</body>
+</html>

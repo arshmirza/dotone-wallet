@@ -1,44 +1,1086 @@
-import { useEffect, useState } from "react";
-import { createPublicClient, createWalletClient, custom, formatEther, http, isAddress, parseEther, type Address } from "viem";
-import { ExternalWalletConnections } from "./components/ExternalWalletConnections";
-import { TokenManager } from "./components/TokenManager";
-import type { Eip1193Provider } from "./wallet/connectors";
-import { mnemonicToAccount } from "viem/accounts";
-import { generateMnemonic, validateMnemonic } from "@scure/bip39";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { dotone } from "./network/dotone";
-import { hasVault, saveMnemonic, unlockMnemonic } from "./wallet/vault";
-const client=createPublicClient({chain:dotone,transport:http(dotone.rpcUrls.default.http[0],{timeout:12000})});
-type Screen="home"|"backup"|"recover"|"unlock"|"wallet";
-export default function App(){
- const [screen,setScreen]=useState<Screen>("home"),[exists,setExists]=useState(false),[mn,setMn]=useState(""),[restore,setRestore]=useState(""),[pin,setPass]=useState(""),[pinAgain,setAgain]=useState(""),[ack,setAck]=useState(false),[address,setAddress]=useState(""),[phrase,setPhrase]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[block,setBlock]=useState("—"),[net,setNet]=useState("checking"),[lookup,setLookup]=useState(""),[balance,setBalance]=useState(""),[recipient,setRecipient]=useState(""),[amount,setAmount]=useState(""),[txHash,setTxHash]=useState(""),[walletBalance,setWalletBalance]=useState(""),[history,setHistory]=useState<Array<{hash:string;from:string;to:string;value:string;timeStamp:string}>>([]),[historyState,setHistoryState]=useState("idle"),[refreshing,setRefreshing]=useState(false),[externalProvider,setExternalProvider]=useState<Eip1193Provider|null>(null),[externalMode,setExternalMode]=useState<"injected"|"walletconnect"|null>(null);
- useEffect(()=>{void hasVault().then(setExists);let alive=true;const check=async()=>{try{const [id,b]=await Promise.all([client.getChainId(),client.getBlockNumber()]);if(alive){setNet(id===505?"online":"offline");setBlock(b.toString())}}catch{if(alive)setNet("offline")}};void check();const t=setInterval(()=>void check(),30000);return()=>{alive=false;clearInterval(t)}},[]);
- const create=()=>{setMn(generateMnemonic(wordlist));setAck(false);setPass("");setAgain("");setError("");setScreen("backup")};
- async function save(phrase:string){setError("");if(!/^\d{4}$/.test(pin)){setError("PIN باید دقیقاً ۴ رقم باشد.");return}if(pin!==pinAgain){setError("تکرار PIN یکسان نیست.");return}setBusy(true);try{const p=phrase.trim().toLowerCase().split(/\s+/).join(" ");if(!validateMnemonic(p,wordlist))throw new Error("عبارت بازیابی معتبر نیست.");await saveMnemonic(p,pin);setAddress(mnemonicToAccount(p).address);setPhrase(p);setMn("");setRestore("");setPass("");setAgain("");setExists(true);setScreen("wallet")}catch(e){setError(e instanceof Error?e.message:"خطا در ساخت کیف پول")}finally{setBusy(false)}}
- async function unlock(){setBusy(true);setError("");try{const p=await unlockMnemonic(pin);setAddress(mnemonicToAccount(p).address);setPhrase(p);setPass("");setScreen("wallet")}catch{setError("رمز نادرست است یا داده‌ی کیف پول قابل بازگشایی نیست.")}finally{setBusy(false)}}
- async function refreshAccount(){if(!address)return;setRefreshing(true);try{const [raw,historyResponse]=await Promise.all([client.getBalance({address:address as Address}),fetch(`https://dotscan.one/api?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&page=1&offset=20&sort=desc`)]);setWalletBalance(formatEther(raw));if(historyResponse.ok){const data=await historyResponse.json() as {status:string;result:unknown};if(data.status==="1"&&Array.isArray(data.result)){setHistory(data.result as typeof history);setHistoryState("loaded")}else if(data.result==="No transactions found"){setHistory([]);setHistoryState("loaded")}else setHistoryState("unavailable")}else setHistoryState("unavailable")}catch{setHistoryState("unavailable")}finally{setRefreshing(false)}}
- useEffect(()=>{if(screen==="wallet"&&address)void refreshAccount()},[screen,address]);
- async function sendDoto(e:React.FormEvent){e.preventDefault();setError("");setTxHash("");if(!phrase) {setError("ابتدا کیف پول را باز کن.");return}if(!isAddress(recipient)){setError("آدرس مقصد معتبر نیست.");return}let value:bigint;try{value=parseEther(amount)}catch{setError("مقدار DOTO معتبر نیست.");return}if(value<=0n){setError("مقدار باید بیشتر از صفر باشد.");return}if(!window.confirm(`ارسال ${amount} DOTO به آدرس ${recipient}؟ این عملیات پس از تأیید در شبکه برگشت‌پذیر نیست.`))return;setBusy(true);try{let hash: `0x${string}`;if(externalProvider){const wallet=createWalletClient({account:address as Address,chain:dotone,transport:custom(externalProvider)});hash=await wallet.sendTransaction({account:address as Address,to:recipient as Address,value})}else{if(!phrase)throw new Error("کیف پول داخلی باز نیست؛ ابتدا آن را باز کن یا کیف پول خارجی متصل کن.");const account=mnemonicToAccount(phrase);const wallet=createWalletClient({account,chain:dotone,transport:http(dotone.rpcUrls.default.http[0],{timeout:20000})});hash=await wallet.sendTransaction({account,to:recipient as Address,value})}setTxHash(hash);setAmount("");setRecipient("");await refreshAccount();}catch(e){setError(e instanceof Error?e.message:"ارسال تراکنش ناموفق بود.")}finally{setBusy(false)}}
- async function lookupBalance(e:React.FormEvent){e.preventDefault();setBalance("");setError("");if(!isAddress(lookup)){setError("آدرس EVM معتبر وارد کن.");return}try{setBalance(formatEther(await client.getBalance({address:lookup as Address})))}catch{setError("دریافت موجودی ناموفق بود.")}}
- return <main className="shell"><header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setScreen("home")}}><span className="brand-mark"><span/></span><span>DOTONE <b>WALLET</b></span></a><nav className="top-nav"><button className={screen==="home"?"nav-link active":"nav-link"} onClick={()=>setScreen("home")}>خانه</button><span className="nav-divider"/><span className="network-indicator"><i/> شبکه DotOne</span></nav><span className="preview-tag">WEB WALLET <b>·</b> BETA</span></header>
- {screen==="home"&&<><section className="landing">
- <div className="landing-copy"><div className="eyebrow"><i/> DOTONE SMART CHAIN <span className="eyebrow-line"/></div>
- <div className="landing-status"><span className={`status-dot ${net}`}/>{net==="online"?"شبکه اصلی در دسترس است":net==="offline"?"ارتباط با شبکه برقرار نیست":"در حال بررسی اتصال شبکه"}</div>
- <h1>دارایی تو.<br/><em>قواعد تو.</em></h1>
- <p className="intro">یک کیف پول غیرامانی برای DotOne؛ کلیدها روی دستگاه تو می‌مانند و تراکنش‌ها مستقیماً روی شبکه امضا می‌شوند.</p>
- <div className="hero-actions"><button className="primary-btn" onClick={exists?()=>{setPass("");setError("");setScreen("unlock")}:create}>{exists?"ورود به کیف پول":"ساخت کیف پول"} <span>↗</span></button><button className="secondary-btn" onClick={()=>{setRestore("");setPass("");setAgain("");setError("");setScreen("recover")}}>بازیابی کیف پول</button></div>
- <div className="landing-meta"><span><b>505</b> CHAIN ID</span><span><b>DOTO</b> NATIVE ASSET</span><span><b>{block}</b> LATEST BLOCK</span></div>
- </div>
- <div className="landing-visual"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><div className="visual-glow"/><div className="visual-card"><div className="visual-card-top"><span className="visual-brand"><span className="brand-mark"><span/></span> DOTONE WALLET</span><span className="visual-live"><i/> LIVE NETWORK</span></div><div className="visual-label">YOUR ASSETS. YOUR CONTROL.</div><div className="visual-amount">DOTO<span>— — —</span></div><div className="visual-card-bottom"><span>DOTONE MAINNET</span><b>505 <i>↗</i></b></div></div><div className="visual-caption">NON-CUSTODIAL BY DESIGN <span> / </span> BUILT FOR DOTONE</div></div>
- </section>
- <section className="home-lower"><div className="home-section-title"><div><span className="section-kicker">GET STARTED</span><h2>شروع کار با کیف پول</h2></div><span className="home-index">01 — 03</span></div>
- <div className="start-grid"><button className="start-card" onClick={create}><span className="start-number">01</span><span className="start-icon">＋</span><strong>کیف پول جدید</strong><small>ساخت حساب غیرامانی و پشتیبان‌گیری از عبارت بازیابی</small><b className="card-arrow">↗</b></button><button className="start-card" onClick={()=>{setRestore("");setPass("");setAgain("");setError("");setScreen("recover")}}><span className="start-number">02</span><span className="start-icon">⌁</span><strong>بازیابی کیف پول</strong><small>بازگرداندن حساب با عبارت بازیابی ۱۲ کلمه‌ای</small><b className="card-arrow">↗</b></button><button className="start-card" onClick={()=>exists?(setPass(""),setError(""),setScreen("unlock")):setScreen("home")} disabled={!exists}><span className="start-number">03</span><span className="start-icon">◈</span><strong>ورود امن</strong><small>{exists?"بازکردن کیف پول ذخیره‌شده با PIN چهاررقمی":"پس از ساخت کیف پول فعال می‌شود"}</small><b className="card-arrow">↗</b></button></div>
- </section>
- <section className="network-strip"><div><span className="section-kicker">NETWORK STATUS</span><strong>DotOne Smart Chain</strong><small>شبکه اختصاصی کیف پول · فقط Chain ID 505</small></div><div className="network-stat"><small>CONNECTION</small><b className={net}>{net==="online"?"CONNECTED":net==="offline"?"OFFLINE":"CHECKING"}</b></div><div className="network-stat"><small>LATEST BLOCK</small><b>{block}</b></div><div className="network-stat"><small>NATIVE CURRENCY</small><b>DOTO</b></div></section>
- <section className="lookup-section"><div><span className="section-kicker">PUBLIC ADDRESS TOOL</span><h2>بررسی موجودی آدرس</h2><p>بدون اتصال یا واردکردن عبارت بازیابی، موجودی عمومی یک آدرس را بررسی کن.</p></div><form onSubmit={lookupBalance}><div className="address-row"><input value={lookup} onChange={e=>setLookup(e.target.value.trim())} placeholder="0x..." aria-label="آدرس عمومی"/><button>بررسی موجودی ↗</button></div>{balance&&<p className="balance-result">{Number(balance).toLocaleString("en-US",{maximumFractionDigits:6})} DOTO</p>}{error&&<p className="inline-error">{error}</p>}</form></section>
- </>}{screen==="backup"&&<section className="flow-panel"><span className="section-kicker">CREATE / BACKUP</span><h2>عبارت بازیابی را یادداشت کن</h2><p>این ۱۲ کلمه کلید اصلی کیف پول هستند. آن‌ها را روی کاغذ و در جای امن نگهداری کن. هرگز برای کسی نفرست و اسکرین‌شات یا فضای ابری نساز.</p><div className="mnemonic-grid">{mn.split(" ").map((w,i)=><div className="mnemonic-word" key={i}><small>{i+1}</small><b>{w}</b></div>)}</div><label className="check-row"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> عبارت را به‌صورت آفلاین یادداشت کردم.</label><div className="password-fields"><label>PIN چهاررقمی<input type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={e=>setPass(e.target.value)}/></label><label>تکرار PIN<input type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pinAgain} onChange={e=>setAgain(e.target.value)}/></label></div>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={!ack||busy} onClick={()=>void save(mn)}>{busy?"در حال رمزنگاری…":"تأیید و ساخت کیف پول"}</button><button className="secondary-btn" onClick={()=>{setMn("");setScreen("home")}}>انصراف</button></div></section>}
- {screen==="recover"&&<section className="flow-panel"><span className="section-kicker">RESTORE WALLET</span><h2>بازیابی کیف پول</h2><p>عبارت بازیابی را فقط در همین دستگاه وارد کن؛ به سروری ارسال نمی‌شود.</p><label>عبارت ۱۲ کلمه‌ای<textarea rows={4} value={restore} onChange={e=>setRestore(e.target.value)} placeholder="word1 word2 word3 ..."/></label><div className="password-fields"><label>PIN چهاررقمی جدید<input type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={e=>setPass(e.target.value)}/></label><label>تکرار PIN<input type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pinAgain} onChange={e=>setAgain(e.target.value)}/></label></div>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={busy||!restore.trim()} onClick={()=>void save(restore)}>{busy?"در حال بازیابی…":"بازیابی و رمزنگاری"}</button><button className="secondary-btn" onClick={()=>setScreen("home")}>بازگشت</button></div></section>}
- {screen==="unlock"&&<section className="flow-panel narrow"><span className="section-kicker">SECURE VAULT</span><h2>بازکردن کیف پول</h2><label>PIN چهاررقمی<input type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={e=>setPass(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void unlock()}}/></label>{error&&<p className="inline-error">{error}</p>}<div className="form-actions"><button className="primary-btn" disabled={busy||!pin} onClick={()=>void unlock()}>{busy?"در حال بازکردن…":"بازکردن"}</button><button className="secondary-btn" onClick={()=>setScreen("home")}>بازگشت</button></div></section>}
- {screen==="wallet"&&<section className="flow-panel"><span className="section-kicker">YOUR DOTONE ACCOUNT</span><h2>کیف پول ساخته شد</h2><div className="wallet-balance"><div><span>موجودی DOTO</span><strong>{walletBalance?Number(walletBalance).toLocaleString("en-US",{maximumFractionDigits:6}):"—"}</strong></div><button className="secondary-btn" disabled={refreshing} onClick={()=>void refreshAccount()}>{refreshing?"در حال بروزرسانی…":"بروزرسانی"}</button></div><div className="account-card"><span>آدرس عمومی</span><strong>{address}</strong><button className="secondary-btn" onClick={()=>void navigator.clipboard?.writeText(address)}>کپی آدرس</button><a className="text-action" href={`https://dotscan.one/address/${address}`} target="_blank" rel="noreferrer">مشاهده در DotScan ↗</a></div><ExternalWalletConnections provider={externalProvider} mode={externalMode} onConnect={(provider,connectedAddress,mode)=>{setExternalProvider(provider);setExternalMode(mode);setAddress(connectedAddress);setPhrase("");setError("");}} onDisconnect={()=>{void externalProvider?.disconnect?.();setExternalProvider(null);setExternalMode(null);setAddress("");setPhrase("");setScreen(exists?"unlock":"home");}}/><div className="balance-panel"><h2>ارسال DOTO</h2><p>تراکنش با کلید همین کیف پول امضا می‌شود و مستقیماً به شبکه DotOne ارسال خواهد شد. قبل از تأیید، آدرس و مقدار را دقیق بررسی کن.</p><form onSubmit={sendDoto}><label>آدرس مقصد</label><input value={recipient} onChange={e=>setRecipient(e.target.value.trim())} placeholder="0x..." autoComplete="off"/><label style={{marginTop:14}}>مقدار DOTO</label><input type="number" min="0" step="any" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.0" inputMode="decimal"/><div className="form-actions"><button className="primary-btn" disabled={busy||!recipient||!amount}>{busy?"در حال ارسال…":"بررسی و ارسال تراکنش"}</button></div></form>{txHash&&<p className="balance-result">تراکنش ارسال شد: <a href={`https://dotscan.one/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0,18)}… مشاهده در DotScan</a></p>}{error&&<p className="inline-error">{error}</p>}</div><TokenManager address={address as Address} phrase={phrase} externalProvider={externalProvider}/><section className="history-panel"><div className="history-heading"><div><span className="section-kicker">ON-CHAIN ACTIVITY</span><h2>تاریخچه تراکنش‌ها</h2></div><a href={`https://dotscan.one/address/${address}`} target="_blank" rel="noreferrer">همه در DotScan ↗</a></div>{historyState==="loaded"&&history.length===0&&<p>تراکنشی برای این آدرس پیدا نشد.</p>}{historyState==="unavailable"&&<p>سرویس تاریخچه در دسترس نیست؛ جزئیات آدرس را در DotScan ببین.</p>}{history.map(tx=><a className="history-item" href={`https://dotscan.one/tx/${tx.hash}`} target="_blank" rel="noreferrer" key={tx.hash}><span className="history-direction">{tx.from.toLowerCase()===address.toLowerCase()?"ارسال":"دریافت"}</span><span className="history-address">{tx.from.toLowerCase()===address.toLowerCase()?tx.to:tx.from}</span><strong>{Number(formatEther(BigInt(tx.value||"0"))).toLocaleString("en-US",{maximumFractionDigits:5})} DOTO</strong><small>{new Date(Number(tx.timeStamp)*1000).toLocaleString("fa-IR")}</small></a>)}</section><p className="security-note">PIN فقط قفل ورود برنامه است و کلید رمزنگاری نیست. عبارت بازیابی با یک کلید تصادفی AES-GCM رمزنگاری و در IndexedDB همین مرورگر نگهداری می‌شود. این نسخه آزمایشی ممیزی امنیتی نشده و برای نگهداری مبالغ واقعی مناسب نیست.</p><button className="secondary-btn" onClick={()=>{setAddress("");setPhrase("");setScreen("unlock")}}>قفل‌کردن کیف پول</button></section>}
- <footer><span>DOTONE WALLET <b>·</b> INDEPENDENT BUILD</span><span>نسخه وب آزمایشی؛ نیازمند ممیزی امنیتی</span></footer></main>
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import WalletConnectPanel from './WalletConnectPanel'
+import { hasVault, saveMnemonic, unlockMnemonic, clearVault } from './wallet/vault'
+import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
+import { QRCodeSVG } from 'qrcode.react'
+import { ArrowDownLeft, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
+
+const RPC_URL = 'https://rpc.dotone.online'
+const EXPLORER_API = 'https://dotscan.one/api'
+const WS_URL = 'wss://ws.dotone.online'
+const CHAIN_ID = 505
+const V3_FACTORY_ADDRESS = '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e'
+const V3_WRAPPED_DOTO = '0x044b2ED77214aeA517e811f5c80980511F8ff326'
+const WUSDT_ADDRESS = '0x9c4229D652f0D0D7CaDc11554aBFFA8C840798d8'
+const V3_FACTORY_ABI = ['function getPool(address,address,uint24) view returns (address)']
+const V3_ROUTER_ADDRESS = '0x4f61f2bc2c265fd7d62066c5361499f8a036abc7'
+const V3_QUOTER_ADDRESS = '0xa76ad6f128ee05149f7d3f06439e13f79aaaaa55'
+const V3_ROUTER_ABI = ['function exactInputSingle((address tokenIn,address tokenOut,uint24 fee,address recipient,uint256 deadline,uint256 amountIn,uint256 amountOutMinimum,uint160 sqrtPriceLimitX96) params) payable returns (uint256 amountOut)','function multicall(bytes[] data) payable returns (bytes[] results)','function unwrapWETH9(uint256 amountMinimum,address recipient) payable']
+const V3_QUOTER_ABI = ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)']
+const V3_POOL_ABI = ['function token0() view returns (address)','function token1() view returns (address)','function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)','function liquidity() view returns (uint128)']
+const PRICE_CACHE_MS = 10000
+const priceCache = new Map<string,{ at:number; price:number|null }>()
+const DEX_CONTRACTS = [
+  { id: 'v2Factory', name: 'Swap V2 Factory', address: '0xd728243a996c615a44eedcd40ae311083b9b9279' },
+  { id: 'v2Router', name: 'Swap V2 Router', address: '0x63b76b550ff13b8b681e65c1c5ec7d4cf30143f7' },
+  { id: 'wrappedDoto', name: 'Wrapped DOTO (V2)', address: '0x1b6FFd37758092cD7867223e6Fd4f4C1aB50cD53' },
+  { id: 'v3Factory', name: 'Swap V3 Factory', address: '0x97dbc1528eba37d8c35ae54bd21f2c9fe08d6e5e' },
+  { id: 'v3Router', name: 'Swap V3 Router', address: '0x4f61f2bc2c265fd7d62066c5361499f8a036abc7' },
+  { id: 'v3Quoter', name: 'Swap V3 Quoter', address: '0xa76ad6f128ee05149f7d3f06439e13f79aaaaa55' },
+  { id: 'v3PositionManager', name: 'V3 Position Manager', address: '0x3668cf0db95bc8ffa866bda1cac49b30a1d63071' },
+] as const
+const AUTO_LOCK_MS = 5 * 60 * 1000
+const TOKEN_STORAGE_KEY = 'dotone.wallet.tokens.v1'
+const ACTIVITY_STORAGE_KEY = 'dotone.wallet.activity.v1'
+const TOKEN_ABI = ['function balanceOf(address) view returns (uint256)','function decimals() view returns (uint8)','function symbol() view returns (string)','function name() view returns (string)']
+type TokenAsset = { address: string; name: string; symbol: string; decimals: number; balance: string; priceWusdt?: number | null }
+type WalletActivity = { hash: string; from: string; to: string; value: string; timestamp: number; out: boolean; status: 'pending' | 'confirmed' | 'failed'; blockNumber?: string }
+
+type WalletData = { address: string; privateKey: string }
+type ActiveWallet = { address: string; privateKey: string }
+
+async function getPriceInWusdt(tokenAddress: string) {
+  const cacheKey = tokenAddress.toLowerCase()
+  const cached = priceCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < PRICE_CACHE_MS) return cached.price
+  const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+  try {
+    const network = await provider.getNetwork()
+    if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+    const quote = new Contract(WUSDT_ADDRESS, TOKEN_ABI, provider)
+    const [quoteCode, quoteSymbol, quoteDecimals] = await Promise.all([provider.getCode(WUSDT_ADDRESS), quote.symbol(), quote.decimals()])
+    if (quoteCode === '0x' || String(quoteSymbol).toUpperCase() !== 'WUSDT') throw new Error('WUSDT contract verification failed')
+    const baseAddress = tokenAddress.toLowerCase() === 'native' ? V3_WRAPPED_DOTO : tokenAddress
+    const base = new Contract(baseAddress, TOKEN_ABI, provider)
+    const [baseCode, baseDecimals] = await Promise.all([provider.getCode(baseAddress), base.decimals()])
+    if (baseCode === '0x') throw new Error('Token contract not found')
+    const factory = new Contract(V3_FACTORY_ADDRESS, V3_FACTORY_ABI, provider)
+    let best: { price: number; liquidity: bigint } | null = null
+    for (const fee of [500, 3000, 10000]) {
+      try {
+        const poolAddress = await factory.getPool(baseAddress, WUSDT_ADDRESS, fee)
+        if (!poolAddress || poolAddress === '0x0000000000000000000000000000000000000000') continue
+        const pool = new Contract(poolAddress, V3_POOL_ABI, provider)
+        const [token0, token1, slot, liquidity] = await Promise.all([pool.token0(), pool.token1(), pool.slot0(), pool.liquidity()])
+        if (BigInt(liquidity) <= 0n) continue
+        const sqrtRatio = Number(slot[0]) / (2 ** 96)
+        const rawRatio = sqrtRatio * sqrtRatio
+        let price = 0
+        if (String(token0).toLowerCase() === baseAddress.toLowerCase() && String(token1).toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+          price = rawRatio * (10 ** Number(baseDecimals)) / (10 ** Number(quoteDecimals))
+        } else if (String(token1).toLowerCase() === baseAddress.toLowerCase() && String(token0).toLowerCase() === WUSDT_ADDRESS.toLowerCase()) {
+          price = (1 / rawRatio) * (10 ** Number(baseDecimals)) / (10 ** Number(quoteDecimals))
+        }
+        if (Number.isFinite(price) && price > 0 && (!best || BigInt(liquidity) > best.liquidity)) best = { price, liquidity: BigInt(liquidity) }
+      } catch { /* No pool at this fee tier */ }
+    }
+    const price = best?.price ?? null
+    priceCache.set(cacheKey, { at: Date.now(), price })
+    return price
+  } finally { await provider.destroy() }
+}
+
+export default function App() {
+  const [storedExists, setStoredExists] = useState(false)
+  const [wallet, setWallet] = useState<ActiveWallet | null>(null)
+  const [screen, setScreen] = useState<'home' | 'create' | 'restore' | 'unlock'>('home')
+  const [pin, setPin] = useState('')
+  const [confirmPin, setConfirmPin] = useState('')
+  const [activeMnemonic, setActiveMnemonic] = useState('')
+  const [lockDigits, setLockDigits] = useState('')
+  const [currentPin, setCurrentPin] = useState('')
+  const [newPin, setNewPin] = useState('')
+  const [confirmNewPin, setConfirmNewPin] = useState('')
+  const [phraseInput, setPhraseInput] = useState('')
+  const [recoveryPhrase, setRecoveryPhrase] = useState('')
+  const [showPhrase, setShowPhrase] = useState(false)
+  const [phraseConfirmed, setPhraseConfirmed] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [balance, setBalance] = useState<string | null>(null)
+  const [nativePrice, setNativePrice] = useState<number | null>(null)
+  const [balanceStatus, setBalanceStatus] = useState('Balance has not been checked.')
+  const [networkStatus, setNetworkStatus] = useState<'checking' | 'connected' | 'error'>('checking')
+  const [dexChecks, setDexChecks] = useState<Record<string, 'checking' | 'verified' | 'missing' | 'error'>>(() => Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'checking'])))
+  const [showAddress, setShowAddress] = useState(false)
+  const [showBalance, setShowBalance] = useState(true)
+  const [gyroEnabled, setGyroEnabled] = useState(false)
+  const [settingsPage, setSettingsPage] = useState('main')
+  const [walletTheme, setWalletTheme] = useState(() => localStorage.getItem('dotone-theme') || 'dark')
+  const [hideSmallBalances, setHideSmallBalances] = useState(() => localStorage.getItem('dotone-hide-small') === 'true')
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem('dotone-notifications') !== 'false')
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('dotone-sounds') !== 'false')
+  const [walletLanguage, setWalletLanguage] = useState(() => localStorage.getItem('dotone-language') || 'fa')
+  const [gyroTilt, setGyroTilt] = useState({ x: 0, y: 0 })
+  const [activeTab, setActiveTab] = useState<'wallet' | 'market' | 'agent' | 'receive' | 'activity' | 'settings' | 'send' | 'tokens' | 'explorer' | 'swap' | 'dapps'>('wallet')
+  const [sendTo, setSendTo] = useState('')
+  const [sendAmount, setSendAmount] = useState('')
+  const [swapFrom, setSwapFrom] = useState('native')
+  const [swapTo, setSwapTo] = useState(WUSDT_ADDRESS)
+  const [swapAmount, setSwapAmount] = useState('')
+  const [swapSlippage, setSwapSlippage] = useState('0.5')
+  const [swapQuote, setSwapQuote] = useState<{ amountOut: string; decimalsOut: number; symbolOut: string; fee: number; gasEstimate: string; amountIn: string; decimalsIn: number; symbolIn: string } | null>(null)
+  const [swapError, setSwapError] = useState('')
+  const [swapHash, setSwapHash] = useState('')
+  const [dappUrl, setDappUrl] = useState('https://swap.dotone.online/trade')
+  const [dappCurrentUrl, setDappCurrentUrl] = useState('')
+  const [dappFrameVersion, setDappFrameVersion] = useState(0)
+  const [dappRecent, setDappRecent] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-recent') || '[]') as string[] } catch { return [] } })
+  const [dappFavorites, setDappFavorites] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dotone-dapp-favorites') || '[]') as string[] } catch { return ['https://swap.dotone.online/trade','https://dotscan.one/'] } })
+  const [dappError, setDappError] = useState('')
+  const [receiveAsset, setReceiveAsset] = useState<{ name: string; symbol: string; address?: string } | null>(null)
+
+  const [tokenAddress, setTokenAddress] = useState('')
+  const [tokenAssets, setTokenAssets] = useState<TokenAsset[]>([])
+  const [activity, setActivity] = useState<WalletActivity[]>(() => { try { return JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || '[]') as WalletActivity[] } catch { return [] } })
+  const [activityLoading, setActivityLoading] = useState(false)
+  const [activityError, setActivityError] = useState('')
+  const [actionBusy, setActionBusy] = useState(false)
+  const [explorerQuery, setExplorerQuery] = useState('')
+  const [explorerRows, setExplorerRows] = useState<Array<[string,string]> | null>(null)
+  const [explorerError, setExplorerError] = useState('')
+  const [lastActivity, setLastActivity] = useState(Date.now())
+  const phraseRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    void hasVault().then(exists => {
+      if (!alive) return
+      setStoredExists(exists)
+      if (exists) setScreen('unlock')
+    }).catch(() => { if (alive) setNotice('ذخیره‌ساز امن کیف پول در دسترس نیست.') })
+    return () => { alive = false }
+  }, [])
+
+  const nativeHoldingValue = balance !== null && nativePrice !== null
+    ? Number(balance) * nativePrice
+    : null
+  const tokenHoldingValues = tokenAssets.map(token => ({
+    balance: Number(token.balance),
+    value: token.priceWusdt == null ? null : Number(token.balance) * token.priceWusdt,
+  }))
+  const hasUnpricedHoldings =
+    (Number(balance || 0) > 0 && nativeHoldingValue === null) ||
+    tokenHoldingValues.some(token => token.balance > 0 && token.value === null)
+  const totalPortfolioValue = hasUnpricedHoldings
+    ? null
+    : (nativeHoldingValue || 0) + tokenHoldingValues.reduce((sum, token) => sum + (token.value || 0), 0)
+
+  const enableGyroscope = async () => {
+    if (!('DeviceOrientationEvent' in window)) {
+      setNotice('این دستگاه از سنسور جهت‌یابی پشتیبانی نمی‌کند.')
+      return
+    }
+    try {
+      const orientationApi = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> }
+      if (typeof orientationApi.requestPermission === 'function') {
+        const permission = await orientationApi.requestPermission()
+        if (permission !== 'granted') {
+          setNotice('مجوز سنسور حرکت داده نشد. می‌توانی بعداً دوباره امتحان کنی.')
+          return
+        }
+      }
+      setGyroEnabled(true)
+      setNotice('افکت حرکتی کارت فعال شد.')
+    } catch {
+      setNotice('فعال‌سازی سنسور ممکن نشد؛ دسترسی حسگر و اتصال امن مرورگر را بررسی کن.')
+    }
+  }
+
+  useEffect(() => {
+    if (!gyroEnabled) {
+      setGyroTilt({ x: 0, y: 0 })
+      return
+    }
+    const handleOrientation = (event: DeviceOrientationEvent) => {
+      const gamma = Math.max(-25, Math.min(25, event.gamma ?? 0))
+      const beta = Math.max(-25, Math.min(25, (event.beta ?? 0) - 35))
+      setGyroTilt({ x: gamma / 25, y: beta / 25 })
+    }
+    window.addEventListener('deviceorientation', handleOrientation, true)
+    return () => window.removeEventListener('deviceorientation', handleOrientation, true)
+  }, [gyroEnabled])
+
+  useEffect(() => {
+    let alive = true
+    const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+    void (async () => {
+      try {
+        const network = await provider.getNetwork()
+        if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong chain')
+        if (alive) setNetworkStatus('connected')
+        const results = await Promise.all(DEX_CONTRACTS.map(async contract => {
+          try {
+            const bytecode = await provider.getCode(contract.address)
+            return [contract.id, bytecode && bytecode !== '0x' ? 'verified' : 'missing'] as const
+          } catch {
+            return [contract.id, 'error'] as const
+          }
+        }))
+        if (alive) setDexChecks(Object.fromEntries(results))
+      } catch {
+        if (alive) {
+          setNetworkStatus('error')
+          setDexChecks(Object.fromEntries(DEX_CONTRACTS.map(contract => [contract.id, 'error'])))
+        }
+      }
+    })()
+    return () => { alive = false; void provider.destroy() }
+  }, [])
+
+  useEffect(() => {
+    if (!wallet) return
+    const touch = () => setLastActivity(Date.now())
+    const events = ['pointerdown', 'keydown', 'touchstart']
+    events.forEach(event => window.addEventListener(event, touch, { passive: true }))
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity >= AUTO_LOCK_MS) lockWallet()
+    }, 5000)
+    return () => {
+      events.forEach(event => window.removeEventListener(event, touch))
+      window.clearInterval(timer)
+    }
+  }, [wallet, lastActivity])
+
+  const lockWallet = () => {
+    setWallet(null)
+    setActiveMnemonic('')
+    setBalance(null)
+    setBalanceStatus('Unlock your wallet to view its balance.')
+    setLockDigits('')
+    setPin('')
+    setScreen('unlock')
+    setNotice('Wallet locked.')
+  }
+
+  const finishWalletSetup = async (data: WalletData, phrase: string, showBackup = false) => {
+    if (!crypto?.subtle) throw new Error('مرورگر باید از رمزنگاری امن پشتیبانی کند و کیف پول از HTTPS باز شود.')
+    if (!/^\d{4}$/.test(pin) || pin !== confirmPin) throw new Error('PIN باید دقیقاً چهار رقم باشد و تکرار آن یکسان باشد.')
+    await saveMnemonic(phrase, pin)
+    setStoredExists(true)
+    setWallet(data)
+    setActiveMnemonic(phrase)
+    setLastActivity(Date.now())
+    setPin('')
+    setConfirmPin('')
+    setPhraseInput('')
+    setBalance(null)
+    setBalanceStatus('Checking your DotOne balance…')
+    if (showBackup) {
+      setRecoveryPhrase(phrase)
+      setShowPhrase(true)
+      setPhraseConfirmed(false)
+    } else {
+      setScreen('home')
+      setNotice('کیف پول بازیابی و به‌صورت رمزنگاری‌شده در این دستگاه ذخیره شد.')
+    }
+  }
+
+  const createWallet = async () => {
+    if (!/^\d{4}$/.test(pin) || pin !== confirmPin) { setNotice('PIN باید دقیقاً چهار رقم باشد و تکرار آن یکسان باشد.'); return }
+    setBusy(true)
+    try {
+      const generated = EthersWallet.createRandom()
+      if (!generated.mnemonic?.phrase) throw new Error('عبارت بازیابی ساخته نشد.')
+      await finishWalletSetup({ address: generated.address, privateKey: generated.privateKey }, generated.mnemonic.phrase, true)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'ساخت کیف پول ناموفق بود.')
+    } finally { setBusy(false) }
+  }
+
+  const restoreWallet = async () => {
+    if (!/^\d{4}$/.test(pin) || pin !== confirmPin) { setNotice('PIN باید دقیقاً چهار رقم باشد و تکرار آن یکسان باشد.'); return }
+    setBusy(true)
+    try {
+      const words = phraseInput.trim().toLowerCase().split(/\s+/).join(' ')
+      const restored = EthersWallet.fromPhrase(words)
+      await finishWalletSetup({ address: restored.address, privateKey: restored.privateKey }, words, false)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'عبارت بازیابی معتبر نیست.')
+    } finally { setBusy(false) }
+  }
+
+  const unlockWallet = async (enteredPin = pin) => {
+    if (!/^\d{4}$/.test(enteredPin)) { setNotice('PIN باید دقیقاً چهار رقم باشد.'); return }
+    setBusy(true)
+    try {
+      const phrase = await unlockMnemonic(enteredPin)
+      const restored = EthersWallet.fromPhrase(phrase)
+      setWallet({ address: restored.address, privateKey: restored.privateKey })
+      setActiveMnemonic(phrase)
+      setPin('')
+      setLastActivity(Date.now())
+      setScreen('home')
+      setLockDigits('')
+      setNotice('کیف پول با موفقیت باز شد.')
+    } catch {
+      setLockDigits('')
+      setNotice('PIN اشتباه است یا اطلاعات کیف پول قابل بازگشایی نیست.')
+    } finally { setBusy(false) }
+  }
+
+  const unlockWithPin = async (enteredPin: string) => {
+    if (busy || enteredPin.length !== 4) return
+    await unlockWallet(enteredPin)
+  }
+
+  const updatePin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!wallet || !activeMnemonic) return
+    if (!/^\d{4}$/.test(currentPin) || !/^\d{4}$/.test(newPin) || newPin !== confirmNewPin) {
+      setNotice('PIN فعلی و جدید باید چهار رقم باشند و تکرار PIN جدید یکسان باشد.')
+      return
+    }
+    setBusy(true)
+    try {
+      const verified = await unlockMnemonic(currentPin)
+      if (verified !== activeMnemonic) throw new Error('Wallet mismatch')
+      await saveMnemonic(activeMnemonic, newPin)
+      setCurrentPin('')
+      setNewPin('')
+      setConfirmNewPin('')
+      setNotice('PIN چهاررقمی با موفقیت تغییر کرد.')
+    } catch {
+      setNotice('PIN فعلی اشتباه است؛ تغییری اعمال نشد.')
+    } finally { setBusy(false) }
+  }
+
+  const checkBalance = async () => {
+    if (!wallet) return
+    setBalanceStatus('Reading the DotOne Mainnet balance…')
+    let provider: JsonRpcProvider | undefined
+    try {
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+      const amount = await provider.getBalance(wallet.address)
+      setBalance(formatEther(amount))
+      setBalanceStatus('Live balance · DotOne Mainnet')
+      void getPriceInWusdt('native').then(setNativePrice).catch(() => setNativePrice(null))
+    } catch {
+      setBalance(null)
+      setBalanceStatus('Balance could not be loaded. Try again later.')
+    } finally {
+      if (provider) await provider.destroy()
+    }
+  }
+
+  useEffect(() => { if (wallet) void checkBalance() }, [wallet?.address])
+
+  const loadTokenBalances = async () => {
+    if (!wallet) return
+    let provider: JsonRpcProvider | undefined
+    try {
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+      const saved: string[] = (() => { try { return JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) || '[]') as string[] } catch { return [] } })()
+      const items = await Promise.all(saved.map(async address => {
+        try {
+          const token = new Contract(address, TOKEN_ABI, provider!)
+          const [name, symbol, decimals, raw] = await Promise.all([token.name(), token.symbol(), token.decimals(), token.balanceOf(wallet.address)])
+          const priceWusdt = await getPriceInWusdt(address).catch(() => null)
+          return { address, name: String(name), symbol: String(symbol), decimals: Number(decimals), balance: formatUnits(raw, Number(decimals)), priceWusdt } as TokenAsset
+        } catch { return null }
+      }))
+      const valid = items.filter((item): item is TokenAsset => item !== null)
+      setTokenAssets(valid)
+    } catch { setNotice('خواندن موجودی توکن‌ها ممکن نشد؛ اتصال شبکه را بررسی کنید.') }
+    finally { if (provider) await provider.destroy() }
+  }
+
+  const addToken = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!isAddress(tokenAddress.trim())) { setNotice('آدرس قرارداد توکن معتبر نیست.'); return }
+    setActionBusy(true)
+    let provider: JsonRpcProvider | undefined
+    try {
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+      const address = getAddress(tokenAddress.trim())
+      const code = await provider.getCode(address)
+      if (code === '0x') throw new Error('در این آدرس قرارداد توکن پیدا نشد.')
+      const token = new Contract(address, TOKEN_ABI, provider)
+      await token.symbol()
+      const saved: string[] = (() => { try { return JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) || '[]') as string[] } catch { return [] } })()
+      if (!saved.some(item => item.toLowerCase() === address.toLowerCase())) localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify([...saved, address]))
+      setTokenAddress('')
+      await loadTokenBalances()
+      setNotice('توکن با موفقیت اضافه شد و اطلاعات آن از قرارداد خوانده شد.')
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'افزودن توکن ناموفق بود.') }
+    finally { if (provider) await provider.destroy(); setActionBusy(false) }
+  }
+
+  const sendDoto = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!wallet) return
+    const recipient = sendTo.trim()
+    if (!isAddress(recipient)) { setNotice('آدرس مقصد معتبر نیست.'); return }
+    if (!/^\d+(\.\d+)?$/.test(sendAmount.trim()) || (sendAmount.trim().split('.')[1]?.length ?? 0) > 18 || parseEther(sendAmount.trim()) <= 0n) { setNotice('مقدار DOTO باید عددی بزرگ‌تر از صفر باشد.'); return }
+    if (!window.confirm(`ارسال ${sendAmount.trim()} DOTO روی شبکه DotOne (Chain ID ${CHAIN_ID}) به این آدرس؟\n\n${recipient}\n\nاین عملیات پس از ثبت در شبکه قابل برگشت نیست.`)) return
+    setActionBusy(true)
+    let provider: JsonRpcProvider | undefined
+    try {
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه متصل‌شده با DotOne مطابقت ندارد.')
+      const value = parseEther(sendAmount.trim())
+      const available = await provider.getBalance(wallet.address)
+      const destination = getAddress(recipient)
+      const estimatedGas = await provider.estimateGas({ from: wallet.address, to: destination, value })
+      const feeData = await provider.getFeeData()
+      const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice
+      const estimatedFee = gasPrice === null ? 0n : estimatedGas * gasPrice
+      if (available < value + estimatedFee) throw new Error('موجودی برای مبلغ انتقال و کارمزد تخمینی شبکه کافی نیست.')
+      const signer = new EthersWallet(wallet.privateKey, provider)
+      const tx = await signer.sendTransaction({ to: destination, value })
+      const record: WalletActivity = { hash: tx.hash, from: wallet.address, to: getAddress(recipient), value: value.toString(), timestamp: Date.now(), out: true, status: 'pending' }
+      const updated = [record, ...activity.filter(item => item.hash !== tx.hash)].slice(0, 30)
+      setActivity(updated); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(updated))
+      setSendTo(''); setSendAmount(''); setNotice(`تراکنش ارسال شد و در انتظار تأیید شبکه است: ${tx.hash}`)
+      setActiveTab('activity')
+      void (async () => {
+        const confirmationProvider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+        try {
+          const receipt = await confirmationProvider.waitForTransaction(tx.hash, 1, 120000)
+          setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: receipt?.status === 1 ? 'confirmed' as const : 'failed' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next })
+          void checkBalance()
+        } catch { setActivity(previous => { const next = previous.map(item => item.hash === tx.hash ? { ...item, status: 'pending' as const } : item); localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next)); return next }) }
+        finally { await confirmationProvider.destroy() }
+      })()
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'ارسال تراکنش ناموفق بود.') }
+    finally { if (provider) await provider.destroy(); setActionBusy(false) }
+  }
+
+  const loadTransactionHistory = async () => {
+    if (!wallet) return
+    setActivityLoading(true)
+    setActivityError('')
+    try {
+      const params = new URLSearchParams({ module: 'account', action: 'txlist', address: wallet.address, page: '1', offset: '20', sort: 'desc' })
+      const response = await fetch(`${EXPLORER_API}?${params.toString()}`, { method: 'GET', headers: { Accept: 'application/json' } })
+      if (!response.ok) throw new Error(`خطای سرویس تاریخچه (HTTP ${response.status})`)
+      const payload = await response.json() as { status?: string; message?: string; result?: unknown }
+      if (!Array.isArray(payload.result)) {
+        if (payload.status === '0' && /no transactions found/i.test(String(payload.message ?? ''))) {
+          setActivity([])
+          localStorage.setItem(ACTIVITY_STORAGE_KEY, '[]')
+          return
+        }
+        throw new Error(String(payload.result || payload.message || 'پاسخ API تاریخچه معتبر نیست.'))
+      }
+      const rows = payload.result as Array<Record<string, unknown>>
+      const normalized: WalletActivity[] = rows.map((row): WalletActivity => {
+        const from = String(row.from ?? '')
+        const to = String(row.to ?? '')
+        const hash = String(row.hash ?? '')
+        const value = String(row.value ?? '0')
+        const timestamp = Number(row.timeStamp ?? row.timestamp ?? 0) * 1000
+        const isError = String(row.isError ?? '0') === '1' || String(row.txreceipt_status ?? '1') === '0'
+        return {
+          hash, from, to, value, timestamp: Number.isFinite(timestamp) ? timestamp : 0,
+          out: from.toLowerCase() === wallet.address.toLowerCase(),
+          status: isError ? 'failed' : 'confirmed',
+          blockNumber: String(row.blockNumber ?? '')
+        }
+      }).filter(item => /^0x[0-9a-fA-F]{64}$/.test(item.hash))
+      const localPending = activity.filter(item => item.status === 'pending' && !normalized.some(row => row.hash.toLowerCase() === item.hash.toLowerCase()))
+      const merged = [...localPending, ...normalized].sort((a,b) => b.timestamp - a.timestamp).slice(0, 20)
+      setActivity(merged)
+      localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(merged))
+    } catch (error) {
+      setActivityError(error instanceof Error ? error.message : 'دریافت تاریخچه تراکنش‌ها ناموفق بود.')
+    } finally {
+      setActivityLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (wallet) void loadTransactionHistory()
+  }, [wallet?.address])
+
+  const lookupOnChain = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = explorerQuery.trim()
+    setExplorerError(''); setExplorerRows(null)
+    let provider: JsonRpcProvider | undefined
+    try {
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('Wrong network')
+      if (/^0x[0-9a-fA-F]{64}$/.test(query)) {
+        const [tx, receipt] = await Promise.all([provider.getTransaction(query), provider.getTransactionReceipt(query)])
+        if (!tx) throw new Error('تراکنشی با این هش پیدا نشد.')
+        setExplorerRows([['Hash', tx.hash], ['From', tx.from], ['To', tx.to || 'Contract creation'], ['Value', `${formatEther(tx.value)} DOTO`], ['Block', String(tx.blockNumber ?? 'Pending')], ['Status', receipt ? (receipt.status === 1 ? 'Success' : 'Failed') : 'Pending']])
+      } else if (isAddress(query)) {
+        const address = getAddress(query)
+        const [raw, nonce, code] = await Promise.all([provider.getBalance(address), provider.getTransactionCount(address), provider.getCode(address)])
+        setExplorerRows([['Address', address], ['Balance', `${formatEther(raw)} DOTO`], ['Transactions sent', String(nonce)], ['Type', code === '0x' ? 'Wallet' : 'Contract']])
+      } else throw new Error('یک آدرس 0x یا هش تراکنش معتبر وارد کنید.')
+    } catch (error) { setExplorerError(error instanceof Error ? error.message : 'جست‌وجو ناموفق بود.') }
+    finally { if (provider) await provider.destroy() }
+  }
+
+  useEffect(() => {
+    if (!wallet) return
+    let active = true
+    let socket: WebSocketProvider | undefined
+    let lastLiveRefresh = 0
+    const onBlock = () => {
+      if (!active) return
+      const now = Date.now()
+      if (now - lastLiveRefresh < 10000) return
+      lastLiveRefresh = now
+      void checkBalance()
+      void loadTokenBalances()
+    }
+    try {
+      socket = new WebSocketProvider(WS_URL)
+      void socket.on('block', onBlock).catch(() => {
+        if (active) setNotice('اتصال زنده شبکه قطع شد؛ برای به‌روزرسانی دستی از دکمه تازه‌سازی استفاده کنید.')
+      })
+    } catch {
+      setNotice('اتصال زنده شبکه در دسترس نیست؛ به‌روزرسانی دستی همچنان فعال است.')
+    }
+    return () => {
+      active = false
+      if (socket) {
+        void socket.off('block', onBlock)
+        void socket.destroy()
+      }
+    }
+  }, [wallet?.address])
+
+  useEffect(() => { if (wallet) void loadTokenBalances() }, [wallet?.address])
+
+  const copyAddress = async () => {
+    if (!wallet) return
+    try {
+      await navigator.clipboard.writeText(wallet.address)
+      setNotice('Public address copied.')
+    } catch { setNotice('Clipboard is unavailable in this browser.') }
+  }
+
+  const completeBackup = () => {
+    setShowPhrase(false)
+    setRecoveryPhrase('')
+    setPhraseConfirmed(false)
+    setScreen('home')
+    setNotice('Wallet created. Your recovery phrase will not be shown again.')
+  }
+
+  const normalizeDappUrl = (raw: string) => {
+    const value = raw.trim()
+    const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`
+    const parsed = new URL(withProtocol)
+    if (!['https:','http:'].includes(parsed.protocol)) throw new Error('فقط آدرس‌های HTTP یا HTTPS مجاز هستند.')
+    if (parsed.protocol !== 'https:' && !['localhost','127.0.0.1'].includes(parsed.hostname)) throw new Error('برای امنیت، فقط سایت‌های HTTPS مجاز هستند.')
+    return parsed.toString()
+  }
+  const openDapp = (raw: string) => {
+    try {
+      const url = normalizeDappUrl(raw)
+      setDappError('')
+      const recent = [url,...dappRecent.filter(item=>item!==url)].slice(0,8)
+      setDappRecent(recent)
+      localStorage.setItem('dotone-dapp-recent',JSON.stringify(recent))
+      setDappUrl(url)
+      setDappCurrentUrl(url)
+    } catch (error) {
+      setDappError(error instanceof Error ? error.message : 'آدرس سایت معتبر نیست.')
+    }
+  }
+  const toggleDappFavorite = (raw: string) => {
+    try {
+      const url = normalizeDappUrl(raw)
+      const next = dappFavorites.includes(url) ? dappFavorites.filter(item=>item!==url) : [url,...dappFavorites]
+      setDappFavorites(next)
+      localStorage.setItem('dotone-dapp-favorites',JSON.stringify(next))
+    } catch (error) { setDappError(error instanceof Error ? error.message : 'آدرس معتبر نیست.') }
+  }
+
+  const swapTokenOptions = [
+    { address: 'native', symbol: 'DOTO', name: 'DotOne (Native)', decimals: 18 },
+    { address: WUSDT_ADDRESS, symbol: 'WUSDT', name: 'Wrapped USDT', decimals: 18 },
+    ...tokenAssets.filter(token => token.address.toLowerCase() !== WUSDT_ADDRESS.toLowerCase()).map(token => ({ address: token.address, symbol: token.symbol, name: token.name, decimals: token.decimals })),
+  ]
+
+  const getSwapQuote = async () => {
+    if (!wallet) throw new Error('ابتدا کیف پول را باز کن.')
+    if (!swapAmount.trim() || !/^\\d+(\\.\\d+)?$/.test(swapAmount.trim()) || Number(swapAmount) <= 0) throw new Error('مقدار ورودی معتبر نیست.')
+    if (swapFrom === swapTo) throw new Error('توکن مبدأ و مقصد باید متفاوت باشند.')
+    const provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+    try {
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه کیف پول با DotOne Mainnet مطابقت ندارد.')
+      const fromMeta = swapTokenOptions.find(token => token.address.toLowerCase() === swapFrom.toLowerCase())
+      const toMeta = swapTokenOptions.find(token => token.address.toLowerCase() === swapTo.toLowerCase())
+      if (!fromMeta || !toMeta) throw new Error('توکن انتخاب‌شده در فهرست دارایی‌ها وجود ندارد.')
+      const tokenIn = swapFrom === 'native' ? V3_WRAPPED_DOTO : getAddress(swapFrom)
+      const tokenOut = swapTo === 'native' ? V3_WRAPPED_DOTO : getAddress(swapTo)
+      if (tokenIn.toLowerCase() === tokenOut.toLowerCase()) throw new Error('انتخاب این جفت معاملاتی معتبر نیست.')
+      const [inCode,outCode] = await Promise.all([provider.getCode(tokenIn),provider.getCode(tokenOut)])
+      if (inCode === '0x' || outCode === '0x') throw new Error('قرارداد یکی از توکن‌ها روی شبکه پیدا نشد.')
+      const inContract = new Contract(tokenIn,TOKEN_ABI,provider)
+      const outContract = new Contract(tokenOut,TOKEN_ABI,provider)
+      const [inDecimals,outDecimals] = await Promise.all([inContract.decimals(),outContract.decimals()])
+      const amountIn = parseUnits(swapAmount.trim(),Number(inDecimals))
+      const quoter = new Contract(V3_QUOTER_ADDRESS,V3_QUOTER_ABI,provider)
+      const fees = [500,3000,10000]
+      const quotes: Array<{amountOut:bigint;fee:number;gasEstimate:bigint}> = []
+      for (const fee of fees) {
+        try {
+          const result = await quoter.quoteExactInputSingle.staticCall({tokenIn,tokenOut,amountIn,fee,sqrtPriceLimitX96:0})
+          const amountOut = BigInt(result.amountOut ?? result[0])
+          const gasEstimate = BigInt(result.gasEstimate ?? result[3])
+          if (amountOut > 0n) quotes.push({amountOut,fee,gasEstimate})
+        } catch { /* pool may not exist or have usable liquidity at this fee */ }
+      }
+      if (!quotes.length) throw new Error('برای این جفت توکن استخر فعال و قابل قیمت‌گذاری پیدا نشد.')
+      quotes.sort((a,b)=>a.amountOut===b.amountOut?0:a.amountOut>b.amountOut?-1:1)
+      const best = quotes[0]
+      return { amountOut: best.amountOut.toString(), decimalsOut: Number(outDecimals), symbolOut: toMeta.symbol, fee: best.fee, gasEstimate: best.gasEstimate.toString(), amountIn: amountIn.toString(), decimalsIn: Number(inDecimals), symbolIn: fromMeta.symbol }
+    } finally { await provider.destroy() }
+  }
+
+  const requestSwapQuote = async () => {
+    setSwapError('')
+    setSwapQuote(null)
+    setSwapHash('')
+    setActionBusy(true)
+    try {
+      const quote = await getSwapQuote()
+      setSwapQuote(quote)
+    } catch (error) {
+      setSwapError(error instanceof Error ? error.message : 'دریافت قیمت معامله ناموفق بود.')
+    } finally { setActionBusy(false) }
+  }
+
+  const executeSwap = async () => {
+    if (!wallet) return
+    setSwapError('')
+    setSwapHash('')
+    setActionBusy(true)
+    let provider: JsonRpcProvider | undefined
+    try {
+      const slippage = Number(swapSlippage)
+      if (!Number.isFinite(slippage) || slippage < 0.1 || slippage > 50) throw new Error('لغزش قیمت باید بین 0.1 تا 50 درصد باشد.')
+      const quote = await getSwapQuote()
+      setSwapQuote(quote)
+      const amountIn = BigInt(quote.amountIn)
+      const quotedOut = BigInt(quote.amountOut)
+      const amountOutMinimum = quotedOut * BigInt(Math.floor((100 - slippage) * 100)) / 10000n
+      provider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true })
+      const network = await provider.getNetwork()
+      if (Number(network.chainId) !== CHAIN_ID) throw new Error('شبکه اشتباه است؛ معامله متوقف شد.')
+      const signer = new EthersWallet(wallet.privateKey,provider)
+      const nativeInput = swapFrom === 'native'
+      const nativeOutput = swapTo === 'native'
+      if (nativeInput) {
+        const nativeBalance = await provider.getBalance(wallet.address)
+        const feeData = await provider.getFeeData()
+        const gasEstimate = 350000n
+        const gasPrice = feeData.maxFeePerGas ?? feeData.gasPrice ?? 0n
+        if (nativeBalance < amountIn + gasEstimate * gasPrice) throw new Error('موجودی DOTO برای مقدار معامله و کارمزد شبکه کافی نیست.')
+      } else {
+        const inputToken = new Contract(swapFrom,['function balanceOf(address) view returns (uint256)','function allowance(address,address) view returns (uint256)','function approve(address,uint256) returns (bool)'],signer)
+        const balanceIn = BigInt(await inputToken.balanceOf(wallet.address))
+        if (balanceIn < amountIn) throw new Error('موجودی توکن مبدأ کافی نیست.')
+        const allowance = BigInt(await inputToken.allowance(wallet.address,V3_ROUTER_ADDRESS))
+        if (allowance < amountIn) {
+          setNotice('در انتظار تأیید مجوز محدود توکن در کیف پول…')
+          const approval = await inputToken.approve(V3_ROUTER_ADDRESS,amountIn)
+          await approval.wait()
+        }
+      }
+      const params = {
+        tokenIn: swapFrom === 'native' ? V3_WRAPPED_DOTO : getAddress(swapFrom),
+        tokenOut: swapTo === 'native' ? V3_WRAPPED_DOTO : getAddress(swapTo),
+        fee: quote.fee,
+        recipient: nativeOutput ? V3_ROUTER_ADDRESS : wallet.address,
+        deadline: Math.floor(Date.now()/1000)+1200,
+        amountIn,
+        amountOutMinimum,
+        sqrtPriceLimitX96: 0,
+      }
+      const router = new Contract(V3_ROUTER_ADDRESS,V3_ROUTER_ABI,signer)
+      let tx
+      if (nativeOutput) {
+        const routerInterface = new Interface(V3_ROUTER_ABI)
+        const swapCall = routerInterface.encodeFunctionData('exactInputSingle',[params])
+        const unwrapCall = routerInterface.encodeFunctionData('unwrapWETH9',[amountOutMinimum,wallet.address])
+        tx = await router.multicall([swapCall,unwrapCall],nativeInput ? {value:amountIn} : {})
+      } else {
+        tx = await router.exactInputSingle(params,nativeInput ? {value:amountIn} : {})
+      }
+      setSwapHash(tx.hash)
+      setNotice('تراکنش Swap ارسال شد؛ منتظر تأیید شبکه هستیم.')
+      await tx.wait()
+      setNotice('معامله با موفقیت تأیید شد.')
+      setSwapAmount('')
+      setSwapQuote(null)
+      await Promise.all([checkBalance(),loadTokenBalances(),loadTransactionHistory()])
+      setActiveTab('activity')
+    } catch (error) {
+      setSwapError(error instanceof Error ? error.message : 'اجرای معامله ناموفق بود.')
+    } finally {
+      if (provider) await provider.destroy()
+      setActionBusy(false)
+    }
+  }
+
+  const resetLocalWallet = async () => {
+    const accepted = window.confirm('این کار کیف پول رمزنگاری‌شده را از این مرورگر حذف می‌کند. فقط در صورت داشتن نسخه پشتیبان عبارت بازیابی ادامه دهید.')
+    if (!accepted) return
+    try {
+      await clearVault()
+      localStorage.removeItem(TOKEN_STORAGE_KEY)
+      localStorage.removeItem(ACTIVITY_STORAGE_KEY)
+      setTokenAssets([])
+      setActivity([])
+      setStoredExists(false)
+      setWallet(null)
+      setActiveMnemonic('')
+      setPin('')
+      setScreen('home')
+      setNotice('کیف پول رمزنگاری‌شده از این دستگاه حذف شد.')
+    } catch {
+      setNotice('حذف کیف پول از ذخیره‌ساز امن ناموفق بود.')
+    }
+  }
+
+  if (recoveryPhrase) {
+    return (
+      <main className="auth-shell">
+        <section className="auth-card recovery-card">
+          <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
+          <div className="security-icon"><ShieldCheck size={25} /></div>
+          <p className="eyebrow">BACKUP REQUIRED · SHOWN ONCE</p>
+          <h1>Your recovery phrase</h1>
+          <p className="muted">Write these words down in order and store them offline. Anyone who has them can control your funds. DotOne cannot recover them for you.</p>
+          <div className="phrase-box">
+            <button className="reveal-toggle" onClick={() => setShowPhrase(value => !value)}>{showPhrase ? <EyeOff size={16}/> : <Eye size={16}/>} {showPhrase ? 'Hide phrase' : 'Show phrase'}</button>
+            {showPhrase && <div className="phrase-grid">{recoveryPhrase.split(' ').map((word, index) => <div className="phrase-word" key={index}><small>{index + 1}</small><strong>{word}</strong></div>)}</div>}
+          </div>
+          <div className="warning-box">Never take a screenshot, send this phrase in a message, or enter it on a website. DotOne will never ask you to share it.</div>
+          <label className="check-line"><input type="checkbox" checked={phraseConfirmed} onChange={event => setPhraseConfirmed(event.target.checked)} /> I have written down and safely stored my recovery phrase.</label>
+          <button className="primary-btn full" disabled={!phraseConfirmed} onClick={completeBackup}>I have backed it up <ArrowDownLeft size={17}/></button>
+        </section>
+      </main>
+    )
+  }
+
+  if (!wallet) {
+    return (
+      <main className="auth-shell">
+        <section className="auth-card">
+          <div className="brand-lockup"><span className="brand-mark">D<span>·</span></span><span>dotone <i>wallet</i></span></div>
+          <div className="security-icon"><LockKeyhole size={24}/></div>
+          {screen === 'unlock' && storedExists ? <>
+            <section className="pin-unlock-screen">
+              <div className="pin-lock-icon"><LockKeyhole size={66} strokeWidth={2.8}/></div>
+              <h1>Unlock</h1>
+              <p className="pin-subtitle">Enter passcode or use fingerprint</p>
+              <div className="pin-dots" aria-label={lockDigits.length + ' of 4 digits entered'}>
+                {[0,1,2,3].map(index => <span key={index} className={index < lockDigits.length ? 'filled' : ''}/>)}
+              </div>
+              <div className="pin-keypad">
+                {['1','2','3','4','5','6','7','8','9','fingerprint','0','delete'].map(key => key === 'fingerprint' ?
+                  <div className="pin-key pin-key-symbol" key={key} aria-label="Fingerprint icon"><Fingerprint size={43}/></div> :
+                  key === 'delete' ?
+                  <button type="button" className="pin-key pin-key-symbol" key={key} aria-label="Delete digit" onClick={() => setLockDigits(value => value.slice(0,-1))}><Delete size={27}/></button> :
+                  <button type="button" className="pin-key" key={key} disabled={busy} onClick={() => setLockDigits(value => { const next = value.length < 4 ? value + key : value; if (next.length === 4) window.setTimeout(() => { void unlockWithPin(next) }, 0); return next })}><strong>{key}</strong>{key === '2' ? <small>ABC</small> : key === '3' ? <small>DEF</small> : key === '4' ? <small>GHI</small> : key === '5' ? <small>JKL</small> : key === '6' ? <small>MNO</small> : key === '7' ? <small>PQRS</small> : key === '8' ? <small>TUV</small> : key === '9' ? <small>WXYZ</small> : <small>&nbsp;</small>}</button>
+                )}
+              </div>
+<p className="pin-security-note">ورود فقط با PIN چهاررقمی انجام می‌شود. در صورت فراموشی PIN، کیف پول را با عبارت بازیابی بازگردانی کنید. اثر انگشت در این نسخه هنوز فعال نیست.</p>
+            </section>
+            <button className="text-button" onClick={() => { setScreen('restore'); setPin(''); setConfirmPin(''); setLockDigits('') }}>Restore using recovery phrase</button>          </> : screen === 'create' ? <>
+            <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
+            <form onSubmit={event => { event.preventDefault(); void createWallet() }}>
+              <label className="field-label">PIN چهاررقمی</label><input className="field pin-number-field" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, "").slice(0,4))} placeholder="۴ رقم" required/><label className="field-label">تکرار PIN</label><input className="field pin-number-field" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={confirmPin} onChange={event => setConfirmPin(event.target.value.replace(/\D/g, "").slice(0,4))} placeholder="۴ رقم" required/>
+              <button className="primary-btn full" disabled={busy}>{busy ? 'Creating securely…' : 'Create wallet'} <Plus size={17}/></button>
+            </form>
+            <button className="text-button" onClick={() => { setScreen('restore'); setPin(''); setConfirmPin('') }}>I already have a recovery phrase</button>
+          </> : screen === 'restore' ? <>
+            <p className="eyebrow">IMPORT EXISTING WALLET</p><h1>Restore wallet</h1><p className="muted">Enter your recovery phrase only on this trusted device. It is used locally to restore your wallet.</p>
+            <form onSubmit={event => { event.preventDefault(); void restoreWallet() }}>
+              <label className="field-label">Recovery phrase</label>
+              <textarea ref={phraseRef} className="field phrase-input" value={phraseInput} onChange={event => setPhraseInput(event.target.value)} placeholder="Enter your recovery words separated by spaces" autoComplete="off" spellCheck={false}/>
+              <label className="field-label">PIN چهاررقمی جدید</label><input className="field pin-number-field" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, "").slice(0,4))} placeholder="۴ رقم" required/><label className="field-label">تکرار PIN</label><input className="field pin-number-field" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={confirmPin} onChange={event => setConfirmPin(event.target.value.replace(/\D/g, "").slice(0,4))} placeholder="۴ رقم" required/>
+              <button className="primary-btn full" disabled={busy}>{busy ? 'Restoring securely…' : 'Restore and encrypt wallet'} <KeyRound size={17}/></button>
+            </form>
+            <button className="text-button" onClick={() => { setScreen(storedExists ? 'unlock' : 'home'); setPhraseInput(''); setPin(''); setConfirmPin('') }}>Back</button>
+          </> : <>
+            <section className="welcome-screen" dir="rtl">
+              <div className="welcome-emblem"><img className="dotone-brand-logo" src="/dotone-wallet/dotone-logo.jpg" alt="DotOne logo"/></div>
+              <p className="welcome-kicker">DOTONE · WEB3 WALLET</p>
+              <h1 className="welcome-title">DotOne Wallet</h1>
+              <p className="welcome-description">دارایی‌های دیجیتال خود را با کنترل کامل و امنیت بیشتر مدیریت کنید.</p>
+              <div className="welcome-divider"><span>کیف پول غیرامانی شما</span></div>
+              <button className="welcome-create" onClick={() => setScreen('create')}>ساخت کیف پول جدید</button>
+              <button className="welcome-restore" onClick={() => setScreen('restore')}>افزودن کیف پول موجود</button>
+              <p className="welcome-legal">با ادامه، <span>شرایط استفاده</span> و <span>سیاست حفظ حریم خصوصی</span> را می‌پذیرید.</p>
+            </section>
+          </>}
+          {notice && <div className="notice" role="status">{notice}</div>}
+          <div className="auth-foot"><ShieldCheck size={15}/> Non-custodial · Keys encrypted locally</div>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main className="wallet-shell dashboard-shell">
+      <header className="reference-header doto-topbar">
+        <div className="doto-brand-row" dir="rtl">
+          <div className="doto-brand-name"><span className="doto-brand-symbol">D</span><strong>DoTo Wallet</strong></div>
+          <span className="doto-network-pill"><i/>DotOne · 505</span>
+          <button className="profile-orb" onClick={() => setActiveTab('settings')} aria-label="Open settings"><img src="/dotone-wallet/dotone-logo.jpg" alt="DotOne"/></button>
+        </div>
+        <div className="reference-tabs doto-main-tabs" dir="ltr">
+          <button className={activeTab === 'wallet' ? 'active' : ''} onClick={() => setActiveTab('wallet')}>Wallet</button>
+          <button className={activeTab === 'market' ? 'active' : ''} onClick={() => setActiveTab('market')}>Market</button>
+          <button className={activeTab === 'agent' ? 'active' : ''} onClick={() => setActiveTab('agent')}>Agent</button>
+        </div>
+      </header>
+      <section className="wallet-content dashboard-content reference-content">
+        {activeTab === 'wallet' && <>
+          <section className="doto-home-hero" dir="rtl">
+            <div className="doto-logo-stage" aria-hidden="true">
+              <svg viewBox="0 0 240 140" role="img">
+                <rect x="16" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+                <circle cx="76" cy="96" r="24" fill="#6E7812"/>
+                <rect x="106" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+                <circle cx="166" cy="96" r="24" fill="#6E7812"/>
+                <rect x="196" y="20" width="28" height="100" rx="14" fill="#D9F313"/>
+              </svg>
+            </div>
+            <h1>کیف پول هوشمند DotOne</h1>
+            <p>مدیریت دارایی و اتصال امن به برنامه‌های غیرمتمرکز شبکه DotOne</p>
+            <div className="doto-hero-actions">
+              <button className="doto-connect-button" onClick={() => setActiveTab('dapps')}><Globe size={17}/> اتصال به DApp / WalletConnect</button>
+              <button className="doto-address-button" onClick={() => void copyAddress()}><Copy size={16}/> کپی آدرس کیف پول</button>
+            </div>
+          </section>
+          <section className={gyroEnabled ? 'blue-balance-card gyro-active' : 'blue-balance-card'} dir="rtl" onClick={() => { if (!gyroEnabled) void enableGyroscope() }} style={{ '--gyro-x': `${50 + gyroTilt.x * 30}%`, '--gyro-y': `${50 + gyroTilt.y * 30}%`, '--gyro-shadow-x': `${gyroTilt.x * 7}px`, '--gyro-shadow-y': `${gyroTilt.y * 7}px` } as CSSProperties}>
+            <div className="blue-card-top"><span>موجودی کیف پول</span><div className="blue-card-controls"><button className="privacy-toggle" onClick={() => setShowBalance(value => !value)} aria-label="Toggle balance visibility">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button></div></div>
+            <div className="blue-portfolio-total">
+              <small>ارزش کل دارایی‌ها</small>
+              <strong>{showBalance ? (totalPortfolioValue === null ? '—' : totalPortfolioValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})) : '••••••'}</strong>
+              <span>WUSDT</span>
+            </div>
+            <div className="blue-balance-value">{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••••••'} <small>DOTO</small></div>
+            <div className="blue-balance-status"><span className={networkStatus === 'connected' ? 'status-dot online' : 'status-dot'}/>{balanceStatus}</div>
+            <div className="blue-card-brand"><img src="/dotone-wallet/dotone-logo.jpg" alt="DotOne"/> DotOne Wallet</div>
+            <button className="card-refresh" onClick={checkBalance} aria-label="Refresh balance"><RefreshCw size={17}/></button>
+          </section>
+          <section className="reference-actions" dir="ltr">
+            <button onClick={() => setActiveTab('receive')}><span><ArrowDownLeft size={25}/></span><strong>Fund</strong></button>
+            <button onClick={() => setActiveTab('send')}><span><ArrowUpRight size={25}/></span><strong>Send</strong></button>
+            <button onClick={() => setActiveTab('swap')}><span><Activity size={24}/></span><strong>Trade</strong></button>
+            <button onClick={() => setActiveTab('tokens')}><span><Gem size={24}/></span><strong>Assets</strong></button>
+          </section>
+          <section className="reference-assets" dir="rtl">
+            <div className="reference-section-title"><h2>دارایی‌ها</h2><span>Assets</span></div>
+            <button className="reference-asset-row" onClick={checkBalance}>
+              <img className="reference-coin reference-coin-image" src="https://raw.githubusercontent.com/dotOneSmartChain/icons/b93c1a12da33f47d96e373be822c458ae8ed7870/assets/chains/rsz_dotone.png" alt="DOTO native token logo" />
+              <span className="reference-asset-name"><strong>DotOne</strong><small>شبکه اصلی · DOTO</small></span>
+              <span className="reference-asset-balance"><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:8})) : '••••'}</strong><small>DOTO</small><small className="asset-usd-value">{showBalance ? (nativePrice === null ? 'قیمت WUSDT: —' : `≈ ${(Number(balance || 0) * nativePrice).toLocaleString('en-US',{maximumFractionDigits:4})} WUSDT`) : '••••'}</small></span>
+            </button>
+            <p className="reference-note">فقط دارایی‌هایی نمایش داده می‌شوند که موجودی آن‌ها از شبکه تأیید شده باشد.</p>
+          </section>
+          <section className="reference-activity" dir="rtl">
+            <div className="reference-section-title"><h2>Activity</h2><span>فعالیت اخیر</span></div>
+            {activity.slice(0,3).length ? <>{activity.slice(0,3).map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{new Date(item.timestamp) .toLocaleString('en-US')}</small></span><strong className="activity-amount">{item.out ? '-' : '+'}{formatEther(BigInt(item.value || '0'))} DOTO</strong></a>)}<button className="text-button" onClick={() => setActiveTab('activity')}>مشاهده همه تراکنش‌ها</button></> : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>{activityLoading ? 'در حال دریافت تاریخچه…' : 'هنوز فعالیتی ثبت نشده'}</strong><small>{activityError || 'تراکنش‌های ورودی و خروجی پس از دریافت از DotScan اینجا نمایش داده می‌شوند.'}</small></div></div>}
+          </section>
+        </>}
+        {activeTab === 'market' && <section className="dashboard-tab-page market-page" dir="rtl">
+          <p className="eyebrow">DOTONE ECOSYSTEM</p><h1>Market</h1>
+          <p className="muted">نمای کلی شبکه و دارایی بومی DotOne</p>
+          <button className="primary-btn full" onClick={() => setActiveTab('swap')}>باز کردن صرافی DotOne <Activity size={17}/></button>
+          <section className="market-network-card">
+            <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
+            <div className="market-data-grid"><div><small>Native asset</small><strong>DOTO</strong></div><div><small>Wallet balance</small><strong>{showBalance ? (balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:6})) : '••••'}</strong></div></div>
+          </section>
+          <section className="contract-verification-card">
+            <div className="contract-verification-heading"><div><strong>بررسی قراردادهای Swap</strong><small>بررسی کد قراردادها روی RPC شبکه اصلی</small></div><span className={Object.values(dexChecks).every(status => status === 'verified') ? 'network-pill online' : 'network-pill'}>{Object.values(dexChecks).filter(status => status === 'verified').length}/{DEX_CONTRACTS.length} Verified</span></div>
+            <div className="contract-list">
+              {DEX_CONTRACTS.map(contract => {
+                const status = dexChecks[contract.id] ?? 'checking'
+                const label = status === 'verified' ? 'تأیید شد' : status === 'missing' ? 'کد پیدا نشد' : status === 'error' ? 'خطای RPC' : 'در حال بررسی'
+                return <div className="contract-row" key={contract.id}>
+                  <div className="contract-row-info"><strong>{contract.name}</strong><small>{contract.address.slice(0, 10)}…{contract.address.slice(-6)}</small></div>
+                  <span className={`contract-status ${status}`}>{label}</span>
+                </div>
+              })}
+            </div>
+            <p className="contract-footnote">این بررسی فقط وجود کد قرارداد را تأیید می‌کند؛ هنوز به معنی فعال بودن Swap یا تأیید امنیت قرارداد نیست.</p>
+          </section>
+          <div className="market-unavailable"><Gem size={24}/><strong>{nativePrice === null ? 'قیمت DOTO در دسترس نیست' : `1 DOTO ≈ ${nativePrice.toLocaleString('en-US',{maximumFractionDigits:8})} WUSDT`}</strong><p>{nativePrice === null ? 'استخر فعال WUSDT در DEX پیدا نشد یا داده قیمت قابل تأیید نبود.' : 'قیمت محاسبه‌شده از استخر V3 شبکه DotOne است؛ به‌روزرسانی با بلاک جدید و کش ۱۰ ثانیه‌ای.'}</p>{balance !== null && nativePrice !== null && <small>ارزش موجودی شما: {(Number(balance) * nativePrice).toLocaleString('en-US',{maximumFractionDigits:4})} WUSDT</small>}</div>
+          <section className="market-content-section">
+            <div className="market-section-heading"><div><h2>Today's Movers</h2><small>تغییرات بازار شبکه</small></div><span className="market-live-dot">● Live</span></div>
+            <div className="market-mover-grid">
+              <article className="market-mover-card"><span className="mover-icon">D</span><strong>DOTO</strong><small>Native asset</small><b>{nativePrice === null ? '—' : `${nativePrice.toLocaleString('en-US',{maximumFractionDigits:8})} WUSDT`}</b></article>
+              <article className="market-mover-card"><span className="mover-icon">₮</span><strong>WUSDT</strong><small>Quote asset</small><b>قیمت مرجع در انتظار تأیید</b></article>
+            </div>
+          </section>
+          <section className="market-content-section">
+            <div className="market-section-heading"><div><h2>Popular Tokens</h2><small>دارایی‌های قابل مشاهده در کیف پول</small></div><button onClick={() => setActiveTab('tokens')}>See all</button></div>
+            <div className="market-token-grid">
+              <button className="market-token-tile" onClick={() => setActiveTab('tokens')}><span className="token-mark">D</span><strong>DOTO</strong><small>{nativePrice === null ? 'Price unavailable' : `${nativePrice.toLocaleString('en-US',{maximumFractionDigits:6})} WUSDT`}</small></button>
+              {tokenAssets.slice(0,7).map(token => <button className="market-token-tile" key={token.address} onClick={() => setActiveTab('tokens')}><span className="token-mark">{token.symbol.slice(0,1)}</span><strong>{token.symbol}</strong><small>{token.priceWusdt == null ? 'Price unavailable' : `${token.priceWusdt.toLocaleString('en-US',{maximumFractionDigits:6})} WUSDT`}</small></button>)}
+            </div>
+          </section>
+          <button className="secondary-action" onClick={checkBalance}><RefreshCw size={16}/> به‌روزرسانی موجودی شبکه</button>
+        </section>}
+        {activeTab === 'dapps' && <section className="dashboard-tab-page dapp-page" dir="rtl">
+          <p className="eyebrow">DOTONE DAPP HUB</p><h1>DApp Browser</h1>
+          <p className="muted">سایت‌های غیرمتمرکز داخل محیط کیف پول باز می‌شوند؛ درخواست‌های WalletConnect روی همین صفحه نمایش داده می‌شوند.</p>
+          <form className="dapp-address-bar" onSubmit={event=>{event.preventDefault();openDapp(dappUrl)}}>
+            <Globe size={19}/><input aria-label="DApp URL" value={dappUrl} onChange={event=>setDappUrl(event.target.value)} placeholder="https://dapp.example"/><button type="submit" aria-label="Open DApp"><ArrowUpRight size={19}/></button>
+          </form>
+          {dappError && <div className="notice" role="alert">{dappError}</div>}
+          {dappCurrentUrl ? <>
+            <div className="dapp-browser-toolbar">
+              <button type="button" onClick={()=>setDappCurrentUrl('')}><ArrowLeft size={17}/> فهرست DAppها</button>
+              <span title={dappCurrentUrl}>{new URL(dappCurrentUrl).hostname}</span>
+              <button type="button" onClick={()=>setDappFrameVersion(value=>value+1)} aria-label="Reload DApp"><RefreshCw size={17}/></button>
+              <button type="button" onClick={()=>window.open(dappCurrentUrl,'_blank','noopener,noreferrer')} aria-label="Open in external browser"><ExternalLink size={17}/></button>
+            </div>
+            <div className="dapp-browser-frame-wrap">
+              <iframe key={dappCurrentUrl+':'+dappFrameVersion} className="dapp-browser-frame" src={dappCurrentUrl} title="DotOne internal DApp browser" allow="clipboard-read; clipboard-write; fullscreen; payment" referrerPolicy="strict-origin-when-cross-origin"/>
+            </div>
+            <p className="dapp-browser-hint">اگر سایت اجازه نمایش درون‌صفحه‌ای ندهد یا اتصال WalletConnect آن کار نکرد، ممکن است به مرورگر داخلی بومی در نسخهٔ موبایل نیاز باشد.</p>
+          </> : <>
+            <div className="dapp-section-heading"><h2>DotOne Ecosystem</h2><small>Official links</small></div>
+            <div className="dapp-cards">
+              <article className="dapp-card"><span className="dapp-icon"><Activity size={23}/></span><div><strong>DotOne Swap</strong><small>مبادله توکن‌ها روی DotOne</small><code>swap.dotone.online</code></div><button onClick={()=>openDapp('https://swap.dotone.online/trade')} aria-label="Open DotOne Swap"><ExternalLink size={18}/></button></article>
+              <article className="dapp-card"><span className="dapp-icon"><Search size={23}/></span><div><strong>DotScan Explorer</strong><small>اکسپلورر و بررسی تراکنش‌ها</small><code>dotscan.one</code></div><button onClick={()=>openDapp('https://dotscan.one/')} aria-label="Open DotScan"><ExternalLink size={18}/></button></article>
+              <article className="dapp-card"><span className="dapp-icon"><Globe size={23}/></span><div><strong>Developer Docs</strong><small>مستندات شبکه و API</small><code>docs.dotone.online</code></div><button onClick={()=>openDapp('https://docs.dotone.online/developers/api-reference')} aria-label="Open docs"><ExternalLink size={18}/></button></article>
+            </div>
+            <div className="dapp-section-heading"><h2>Favorites</h2><small>{dappFavorites.length} saved</small></div>
+            {dappFavorites.length ? dappFavorites.map(url=><div className="dapp-list-row" key={url}><Bookmark size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Remove favorite"><Trash2 size={16}/></button></div>) : <div className="reference-empty">هنوز سایتی ذخیره نشده است.</div>}
+            <div className="dapp-section-heading"><h2>Recent</h2><small>آخرین سایت‌های بازشده</small></div>
+            {dappRecent.length ? dappRecent.map(url=><div className="dapp-list-row" key={url}><Clock3 size={17}/><button className="dapp-url-button" onClick={()=>openDapp(url)}>{new URL(url).hostname}</button><button onClick={()=>toggleDappFavorite(url)} aria-label="Toggle favorite"><Bookmark size={16}/></button></div>) : <div className="reference-empty">هنوز سابقه‌ای وجود ندارد.</div>}
+          </>}
+          <WalletConnectPanel address={wallet.address} privateKey={wallet.privateKey} />
+        </section>}
+        {activeTab === 'swap' && <section className="dashboard-tab-page swap-page" dir="rtl">
+          <p className="eyebrow">DOTONE DEX V3</p><h1>Swap</h1>
+          <p className="muted">مبادله مستقیم توکن‌ها روی DotOne Mainnet؛ قیمت از Quoter قرارداد رسمی و بهترین خروجی بین کارمزدهای موجود انتخاب می‌شود.</p>
+          <div className="swap-panel">
+            <div className="swap-token-box">
+              <div className="swap-box-heading"><span>پرداخت می‌کنید</span><small>{swapTokenOptions.find(token=>token.address.toLowerCase()===swapFrom.toLowerCase())?.symbol || 'Token'}</small></div>
+              <div className="swap-input-line"><input className="swap-amount-input" inputMode="decimal" value={swapAmount} onChange={event=>{setSwapAmount(event.target.value);setSwapQuote(null);setSwapError('')}} placeholder="0.0"/><select className="swap-token-select" value={swapFrom} onChange={event=>{setSwapFrom(event.target.value);setSwapQuote(null)}}>{swapTokenOptions.map(token=><option key={token.address} value={token.address}>{token.symbol}</option>)}</select></div>
+              <small className="swap-token-sub">{swapTokenOptions.find(token=>token.address.toLowerCase()===swapFrom.toLowerCase())?.name}</small>
+            </div>
+            <button className="swap-flip" type="button" aria-label="تعویض توکن‌های مبدأ و مقصد" onClick={()=>{setSwapFrom(swapTo);setSwapTo(swapFrom);setSwapQuote(null)}}><ArrowDownLeft size={20}/></button>
+            <div className="swap-token-box">
+              <div className="swap-box-heading"><span>دریافت می‌کنید</span><small>{swapTokenOptions.find(token=>token.address.toLowerCase()===swapTo.toLowerCase())?.symbol || 'Token'}</small></div>
+              <div className="swap-input-line"><div className="swap-output-value">{swapQuote ? Number(formatUnits(BigInt(swapQuote.amountOut),swapQuote.decimalsOut)).toLocaleString('en-US',{maximumFractionDigits:8}) : '—'}</div><select className="swap-token-select" value={swapTo} onChange={event=>{setSwapTo(event.target.value);setSwapQuote(null)}}>{swapTokenOptions.map(token=><option key={token.address} value={token.address}>{token.symbol}</option>)}</select></div>
+              <small className="swap-token-sub">{swapTokenOptions.find(token=>token.address.toLowerCase()===swapTo.toLowerCase())?.name}</small>
+            </div>
+            <div className="swap-settings-row"><label>Slippage <select value={swapSlippage} onChange={event=>setSwapSlippage(event.target.value)}><option value="0.1">0.1%</option><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option></select></label><span>Fee tier: {swapQuote ? (swapQuote.fee/10000).toFixed(2)+'%' : 'Auto'}</span></div>
+            {swapQuote && <div className="swap-quote-details"><div><span>حداقل دریافتی</span><strong>{Number(formatUnits(BigInt(swapQuote.amountOut)*BigInt(Math.floor((100-Number(swapSlippage))*100))/10000n,swapQuote.decimalsOut)).toLocaleString('en-US',{maximumFractionDigits:8})} {swapQuote.symbolOut}</strong></div><div><span>برآورد Gas</span><strong>{swapQuote.gasEstimate}</strong></div><div><span>مسیر</span><strong>{swapQuote.fee} fee · Single pool</strong></div></div>}
+            {swapError && <div className="notice" role="alert">{swapError}</div>}
+            {swapHash && <a className="swap-tx-link" href={`https://dotscan.one/tx/${swapHash}`} target="_blank" rel="noreferrer">مشاهده تراکنش در DotScan ↗</a>}
+            <button className="primary-btn full" disabled={actionBusy || !swapAmount || swapFrom===swapTo} onClick={()=>swapQuote ? void executeSwap() : void requestSwapQuote()}>{actionBusy ? 'در حال بررسی شبکه…' : swapQuote ? 'تأیید و اجرای Swap' : 'دریافت قیمت و بررسی استخر'} <ArrowUpRight size={17}/></button>
+            <p className="swap-security-note">قبل از اجرا، مقدار، توکن مقصد، لغزش قیمت و کارمزد شبکه را بررسی کنید. برای توکن‌های ERC-20 ممکن است ابتدا مجوز خرج‌کردن همان مقدار لازم باشد. امضا فقط با کلید کیف پول محلی شما انجام می‌شود.</p>
+          </div>
+          <button className="text-button" onClick={()=>setActiveTab('wallet')}>بازگشت به کیف پول</button>
+        </section>}
+        {activeTab === 'agent' && <section className="dashboard-tab-page agent-page" dir="rtl">
+          <p className="eyebrow">DOTONE SMART ASSISTANT</p><h1>Agent</h1>
+          <section className="agent-welcome-card"><div className="agent-orb"><span>.1.1</span></div><div><h2>Good evening</h2><p>دستیار هوشمند کیف پول DotOne</p></div><span className="agent-status-pill">Preview</span></section>
+          <section className="agent-feed-section"><div className="agent-feed-heading"><h2>News</h2><small>آخرین رویدادهای شبکه</small></div><article className="agent-feed-card"><span className="feed-icon">✦</span><div><strong>DotOne updates</strong><p>خبر یا اطلاعیه تأییدشده‌ای در این بخش منتشر نشده است.</p><small>Network feed · Not connected</small></div></article><article className="agent-feed-card"><span className="feed-icon">↗</span><div><strong>Market insights</strong><p>تحلیل بازار پس از اتصال منبع داده معتبر نمایش داده می‌شود.</p><small>Market data · Pending</small></div></article></section>
+          <section className="agent-suggestion"><strong>Ask your wallet</strong><p>در نسخه فعلی، Agent فقط پیش‌نمایش رابط است و هنوز به سرویس هوش مصنوعی متصل نیست. هیچ فرمان یا تراکنش مالی اجرا نمی‌کند.</p></section>
+        </section>}
+        {activeTab === 'receive' && <section className="dashboard-tab-page receive-page" dir="rtl">
+          <p className="eyebrow">RECEIVE ASSETS</p><h1>{receiveAsset ? `دریافت ${receiveAsset.symbol}` : 'دریافت دارایی'}</h1>
+          {!receiveAsset ? <>
+            <p className="muted">ارز دیجیتالی را که می‌خواهید دریافت کنید انتخاب کنید.</p>
+            <div className="receive-asset-list">
+              <button className="receive-asset-choice" onClick={() => setReceiveAsset({name:'DotOne',symbol:'DOTO'})}>
+                <span className="reference-coin">D</span><span><strong>DOTO</strong><small>ارز اصلی شبکه DotOne</small></span><ArrowLeft size={18}/>
+              </button>
+              {tokenAssets.map(token => <button className="receive-asset-choice" key={token.address} onClick={() => setReceiveAsset({name:token.name,symbol:token.symbol,address:token.address})}>
+                <span className="reference-coin">{token.symbol.slice(0,1)}</span><span><strong>{token.symbol}</strong><small>{token.name}</small></span><ArrowLeft size={18}/>
+              </button>)}
+              {!tokenAssets.length && <p className="receive-empty-hint">توکن دیگری اضافه نشده است. می‌توانید توکن‌های ERC-20 را از بخش Assets اضافه کنید.</p>}
+            </div>
+          </> : <>
+            <button className="text-button receive-back" onClick={() => setReceiveAsset(null)}><ArrowRight size={16}/> بازگشت به انتخاب ارز</button>
+            <p className="muted">برای دریافت {receiveAsset.symbol}، آدرس عمومی کیف پول را برای فرستنده ارسال کنید.</p>
+            <section className="receive-address-card">
+              <div className="receive-network"><span className="reference-coin">{receiveAsset.symbol.slice(0,1)}</span><div><strong>{receiveAsset.name} · {receiveAsset.symbol}</strong><small>شبکه دریافت · DotOne Mainnet · Chain ID {CHAIN_ID}</small></div></div>
+              <div className="receive-qr"><QRCodeSVG value={wallet.address} size={184} level="M" includeMargin/></div>
+              <p className="receive-address">{wallet.address}</p>
+              <button className="secondary-action" onClick={copyAddress}><Copy size={16}/> کپی آدرس دریافت</button>
+              {receiveAsset.address && <p className="receive-token-contract">قرارداد توکن: <span>{receiveAsset.address}</span></p>}
+            </section>
+            <div className="receive-warning"><ShieldCheck size={18}/><p>فقط {receiveAsset.symbol} روی شبکه DotOne (Chain ID {CHAIN_ID}) را به این آدرس ارسال کنید. ارسال از شبکه دیگر ممکن است باعث از دست رفتن دارایی شود.</p></div>
+          </>}
+          <button className="text-button receive-back" onClick={() => { setReceiveAsset(null); setActiveTab('wallet') }}>بازگشت به کیف پول</button>
+        </section>}
+        {activeTab === 'activity' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TRANSACTION HISTORY</p><h1>Activity</h1><p className="muted">تاریخچه تراکنش‌های ورودی و خروجی DOTO از DotScan دریافت می‌شود؛ ۲۰ مورد آخر.</p><button className="secondary-action" onClick={() => void loadTransactionHistory()} disabled={activityLoading}><RefreshCw size={16}/> {activityLoading ? 'در حال دریافت…' : 'به‌روزرسانی تاریخچه'}</button>{activityError && <div className="notice">{activityError}</div>}{activity.length ? activity.map(item => <a className="chain-activity-row" key={item.hash} href={`https://dotscan.one/tx/${item.hash}`} target="_blank" rel="noreferrer"><span className={`activity-state ${item.status}`}>{item.status === 'confirmed' ? 'تأیید' : item.status === 'pending' ? 'در انتظار' : 'ناموفق'}</span><span className="activity-main"><strong>{item.out ? 'ارسال DOTO' : 'دریافت DOTO'}</strong><small>{item.out ? `به: ${item.to || '—'}` : `از: ${item.from || '—'}`}</small><small>{item.timestamp ? new Date(item.timestamp) .toLocaleString('en-US') : 'زمان نامشخص'}{item.blockNumber ? ` · بلوک ${item.blockNumber}` : ''}</small></span><strong className="activity-amount">{item.out ? '-' : '+'}{formatEther(BigInt(item.value || '0'))} DOTO</strong></a>) : <div className="reference-empty"><span><Clock3 size={22}/></span><div><strong>{activityLoading ? 'در حال بارگذاری تاریخچه…' : 'تراکنشی پیدا نشد'}</strong><small>{activityError ? 'اتصال API اکسپلورر را بررسی کنید.' : 'در این آدرس هنوز تراکنش ثبت‌شده‌ای نمایش داده نشده است.'}</small></div></div>}<p className="dashboard-disclaimer">این فهرست تراکنش‌های عادی شبکه (txlist) را نشان می‌دهد؛ انتقال‌های داخلی قراردادها و انتقال توکن‌های ERC-20 در این مرحله جداگانه دریافت نمی‌شوند.</p></section>}
+        {activeTab === 'send' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">SEND ASSETS</p><h1>ارسال DOTO</h1><p className="muted">تراکنش مستقیماً با کلید کیف پول شما امضا می‌شود. قبل از تأیید، شبکه و آدرس مقصد را بررسی کنید.</p><form className="chain-form" onSubmit={sendDoto}><label className="field-label">آدرس مقصد</label><input className="field" value={sendTo} onChange={e => setSendTo(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><label className="field-label">مقدار DOTO</label><input className="field" inputMode="decimal" value={sendAmount} onChange={e => setSendAmount(e.target.value)} placeholder="0.0" required/><p className="chain-hint">موجودی فعلی: {balance ?? '—'} DOTO · کارمزد شبکه جداگانه محاسبه می‌شود.</p><button className="primary-btn full" disabled={actionBusy || !sendTo || !sendAmount}>{actionBusy ? 'در حال ارسال…' : 'بررسی و ارسال تراکنش'} <ArrowUpRight size={17}/></button></form><button className="text-button" onClick={() => setActiveTab('wallet')}>بازگشت</button></section>}
+        {activeTab === 'tokens' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">TOKEN ASSETS</p><h1>توکن‌ها</h1><p className="muted">توکن‌های ERC-20 را با آدرس قرارداد اضافه کن. نام، نماد، اعشار و موجودی از قرارداد خوانده می‌شود. قیمت از استخرهای V3 با مظنه WUSDT خوانده می‌شود.</p>{tokenAssets.filter(token => !hideSmallBalances || Number(token.balance) >= 0.0001).map(token => <div className="token-asset-row" key={token.address}><span className="reference-coin">{token.symbol.slice(0,1)}</span><span className="reference-asset-name"><strong>{token.name}</strong><small>{token.symbol} · {token.address.slice(0,10)}…{token.address.slice(-6)}</small></span><span className="token-balance-price"><strong>{Number(token.balance).toLocaleString('en-US',{maximumFractionDigits:6})} {token.symbol}</strong><small>{token.priceWusdt === null || token.priceWusdt === undefined ? 'قیمت: —' : `${token.priceWusdt.toLocaleString('en-US',{maximumFractionDigits:8})} WUSDT · ارزش: ${(Number(token.balance) * token.priceWusdt).toLocaleString('en-US',{maximumFractionDigits:4})} WUSDT`}</small></span></div>)}{!tokenAssets.length && <div className="reference-empty"><span><Gem size={22}/></span><div><strong>توکنی اضافه نشده</strong><small>آدرس قرارداد توکن روی شبکه DotOne را وارد کنید.</small></div></div>}<form className="chain-form" onSubmit={addToken}><label className="field-label">آدرس قرارداد توکن</label><input className="field" value={tokenAddress} onChange={e => setTokenAddress(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><button className="primary-btn full" disabled={actionBusy || !tokenAddress}>{actionBusy ? 'در حال بررسی قرارداد…' : 'افزودن توکن' } <Plus size={17}/></button></form><button className="secondary-action" onClick={() => void loadTokenBalances()}><RefreshCw size={16}/> به‌روزرسانی موجودی توکن‌ها</button></section>}
+        {activeTab === 'explorer' && <section className="dashboard-tab-page" dir="rtl"><p className="eyebrow">DOTONE EXPLORER</p><h1>جست‌وجوی شبکه</h1><p className="muted">آدرس کیف پول یا هش تراکنش را مستقیماً از RPC شبکه DotOne بررسی کن.</p><form className="chain-form" onSubmit={lookupOnChain}><label className="field-label">آدرس یا هش تراکنش</label><input className="field" value={explorerQuery} onChange={e => setExplorerQuery(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} required/><button className="primary-btn full" disabled={!explorerQuery}>جست‌وجو <Activity size={17}/></button></form>{explorerError && <div className="notice">{explorerError}</div>}{explorerRows && <div className="explorer-result">{explorerRows.map(([label,value]) => <div className="explorer-result-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>}</section>}
+        {activeTab === 'settings' && <section className="dashboard-tab-page" dir="rtl">
+          <p className="eyebrow">WALLET PREFERENCES</p><h1>تنظیمات</h1><p className="muted">مدیریت امنیت و دسترسی کیف پول.</p>
+          <div className="settings-menu-grid">
+            {[
+              ['portfolio','Portfolio','ارزش کل و تغییرات دارایی'],
+              ['appearance','Appearance','تم و ظاهر کیف پول'],
+              ['security','Security','رمز، قفل و امنیت'],
+              ['assets','Assets & Activity','نمایش دارایی‌ها و فعالیت'],
+              ['subwallets','Subwallets','مدیریت کیف پول‌های فرعی'],
+              ['versions','Wallet Versions','اطلاعات نسخه کیف پول'],
+              ['connected','Connected Apps','اتصال برنامه‌های غیرمتمرکز'],
+              ['notifications','Notifications & Sounds','اعلان‌ها و صدا'],
+              ['language','Language','زبان برنامه'],
+              ['help','Help & About','راهنما و اطلاعات برنامه']
+            ].map(([key,title,description]) => <button key={key} className={settingsPage === key ? 'settings-menu-item selected' : 'settings-menu-item'} onClick={() => setSettingsPage(key)}><strong>{title}</strong><small>{description}</small><span>‹</span></button>)}
+          </div>
+          {settingsPage === 'main' && <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>وضعیت کیف پول</strong><small>DotOne Mainnet · Chain ID {CHAIN_ID}</small></div><span>{networkStatus === 'connected' ? 'متصل' : 'بررسی اتصال'}</span></div><p className="muted">برای مدیریت هر بخش، یکی از گزینه‌های بالا را انتخاب کن.</p></section>}
+          {settingsPage === 'portfolio' && <section className="settings-card"><h2>Portfolio</h2><div className="portfolio-total"><small>ارزش قابل محاسبه</small><strong>{nativePrice !== null && balance !== null ? (Number(balance)*nativePrice).toLocaleString('en-US',{maximumFractionDigits:4})+' WUSDT' : '—'}</strong><small>قیمت مرجع فقط در صورت دریافت داده معتبر نمایش داده می‌شود.</small></div><div className="settings-line"><span>DOTO</span><strong>{balance === null ? '—' : Number(balance).toLocaleString('en-US',{maximumFractionDigits:6})}</strong></div>{tokenAssets.map(t=><div className="settings-line" key={t.address}><span>{t.symbol}</span><strong>{Number(t.balance).toLocaleString('en-US',{maximumFractionDigits:6})}</strong></div>)}</section>}
+          {settingsPage === 'appearance' && <section className="settings-card"><h2>Appearance</h2><p className="muted">انتخاب پوسته برنامه</p><div className="settings-choice-row">{[['dark','Dark'],['light','Light'],['system','System']].map(([v,l])=><button key={v} className={walletTheme===v?'choice-active':''} onClick={()=>{setWalletTheme(v);localStorage.setItem('dotone-theme',v)}}>{l}</button>)}</div><p className="muted">حالت Dark پوسته اصلی DotOne است. حالت‌های دیگر در نسخه فعلی ذخیره می‌شوند؛ ممکن است برخی اجزا هنوز پوسته کامل نداشته باشند.</p></section>}
+          {settingsPage === 'assets' && <section className="settings-card"><h2>Assets & Activity</h2><label className="settings-toggle-row"><span><strong>مخفی‌کردن موجودی‌های کوچک</strong><small>فقط روی نمایش فهرست دارایی‌ها اثر می‌گذارد.</small></span><input type="checkbox" checked={hideSmallBalances} onChange={e=>{setHideSmallBalances(e.target.checked);localStorage.setItem('dotone-hide-small',String(e.target.checked))}}/></label><div className="settings-line"><span>تاریخچه تراکنش</span><button onClick={()=>setActiveTab('activity')}>مشاهده Activity</button></div><div className="settings-line"><span>مدیریت توکن‌ها</span><button onClick={()=>setActiveTab('tokens')}>مدیریت Assets</button></div></section>}
+          {settingsPage === 'subwallets' && <section className="settings-card"><h2>Subwallets</h2><p className="muted">مدیریت چند حساب هنوز به ذخیره‌سازی امن چندکیف‌پولی متصل نشده است؛ برای جلوگیری از ساخت حساب نمایشی، این قابلیت فعلاً غیرفعال است.</p><span className="feature-status">در حال توسعه</span></section>}
+          {settingsPage === 'versions' && <section className="settings-card"><h2>Wallet Versions</h2><div className="settings-line"><span>نسخه رابط وب</span><strong>0.1.0</strong></div><div className="settings-line"><span>شبکه فعال</span><strong>DotOne · {CHAIN_ID}</strong></div><div className="settings-line"><span>RPC</span><strong>rpc.dotone.online</strong></div></section>}
+          {settingsPage === 'connected' && <section className="settings-card"><h2>Connected Apps</h2><p className="muted">اتصال DApp در حال حاضر در این نسخه پیاده‌سازی نشده است. هیچ سایتی بدون مجوز به کیف پول دسترسی ندارد.</p><span className="feature-status">هیچ برنامه‌ای متصل نیست</span><p className="dashboard-disclaimer">برای فعال‌سازی امن، باید اتصال EIP-1193، درخواست مجوز حساب و مدیریت نشست‌ها پیاده‌سازی و آزمایش شود.</p></section>}
+          {settingsPage === 'notifications' && <section className="settings-card"><h2>Notifications & Sounds</h2><label className="settings-toggle-row"><span><strong>اعلان‌ها</strong><small>ترجیح نمایش اعلان‌ها در این دستگاه</small></span><input type="checkbox" checked={notificationsEnabled} onChange={e=>{setNotificationsEnabled(e.target.checked);localStorage.setItem('dotone-notifications',String(e.target.checked))}}/></label><label className="settings-toggle-row"><span><strong>صداها</strong><small>ترجیح صدای رابط کاربری</small></span><input type="checkbox" checked={soundEnabled} onChange={e=>{setSoundEnabled(e.target.checked);localStorage.setItem('dotone-sounds',String(e.target.checked))}}/></label><p className="muted">این گزینه‌ها فعلاً ترجیحات محلی رابط هستند و اعلان پوش یا صدای تراکنش هنوز متصل نیست.</p></section>}
+          {settingsPage === 'language' && <section className="settings-card"><h2>Language</h2><div className="settings-choice-row"><button className={walletLanguage==='fa'?'choice-active':''} onClick={()=>{setWalletLanguage('fa');localStorage.setItem('dotone-language','fa')}}>فارسی</button><button className={walletLanguage==='en'?'choice-active':''} onClick={()=>{setWalletLanguage('en');localStorage.setItem('dotone-language','en')}}>English</button></div><p className="muted">انتخاب زبان ذخیره می‌شود؛ ترجمه کامل همه صفحات در مرحله بعد تکمیل می‌شود.</p></section>}
+          {settingsPage === 'help' && <section className="settings-card"><h2>Help & About</h2><div className="settings-line"><span>DotOne Wallet</span><strong>نسخه وب 0.1.0</strong></div><div className="settings-line"><span>Explorer</span><a href="https://dotscan.one" target="_blank" rel="noreferrer">DotScan</a></div><div className="settings-line"><span>Docs</span><a href="https://docs.dotone.online/developers/api-reference" target="_blank" rel="noreferrer">Developer API</a></div><p className="muted">این کیف پول مستقل است؛ قبل از انتقال دارایی، آدرس شبکه و جزئیات تراکنش را بررسی کن.</p></section>}
+          {settingsPage === 'security' && <>
+          <section className="settings-card"><div className="settings-heading"><ShieldCheck size={19}/><div><strong>امنیت کیف پول</strong><small>اطلاعات کلید به‌صورت رمزنگاری‌شده ذخیره شده است.</small></div><span>فعال</span></div>
+            <div className="settings-line"><span>رمزنگاری حافظه محلی</span><strong>فعال</strong></div><div className="settings-line"><span>قفل خودکار</span><strong>۵ دقیقه</strong></div><div className="settings-line"><span>شبکه</span><strong>DotOne · {CHAIN_ID}</strong></div>
+            <div className="settings-address"><strong>آدرس عمومی کیف پول</strong><p>{showAddress ? wallet.address : wallet.address.slice(0, 10) + '••••••••••••' + wallet.address.slice(-6)}</p><button onClick={() => setShowAddress(value => !value)}>{showAddress ? <EyeOff size={15}/> : <Eye size={15}/>} {showAddress ? 'مخفی کردن' : 'نمایش آدرس'}</button><button onClick={copyAddress}><Copy size={15}/> کپی آدرس</button></div>
+          </section>
+          <section className="settings-card password-change-card">
+            <div className="settings-heading"><KeyRound size={19}/><div><strong>تغییر PIN چهاررقمی</strong><small>PIN برای بازکردن کیف پول در همین دستگاه</small></div><span>فعال</span></div>
+            <form className="password-change-form" onSubmit={updatePin}>
+              <label className="field-label">PIN فعلی</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={currentPin} onChange={event => setCurrentPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="••••" required/>
+              <label className="field-label">PIN جدید</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={newPin} onChange={event => setNewPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="۴ رقم" required/>
+              <label className="field-label">تکرار PIN جدید</label><input className="field pin-number-field" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} type="password" value={confirmNewPin} onChange={event => setConfirmNewPin(event.target.value.replace(/\D/g,"").slice(0,4))} placeholder="۴ رقم" required/>
+              <button className="primary-btn full" disabled={busy || currentPin.length !== 4 || newPin.length !== 4 || confirmNewPin.length !== 4}>{busy ? "در حال ذخیره…" : "تغییر PIN چهاررقمی"} <ShieldCheck size={17}/></button>
+            </form>
+            <p className="pin-security-note">PIN فقط برای قفل ورود برنامه است. عبارت بازیابی را آفلاین و جدا از دستگاه نگهداری کنید.</p>
+          </section>
+          <button className="dashboard-lock" onClick={lockWallet}><LockKeyhole size={17}/> قفل کردن کیف پول</button><button className="dashboard-remove" onClick={resetLocalWallet}><LogOut size={16}/> حذف کیف پول از این دستگاه</button>
+                    <p className="dashboard-disclaimer">ارسال DOTO و خواندن موجودی توکن‌های ERC-20 از طریق RPC فعال است. تاریخچه تراکنش‌های عادی از API اکسپلورر دریافت می‌شود؛ انتقال‌های داخلی و ERC-20 جداگانه هستند. قیمت‌ها از استخر V3 و با واحد WUSDT نمایش داده می‌شوند؛ برابری WUSDT با دلار هنوز مستقل تأیید نشده است. تا پیش از بررسی امنیتی مستقل، دارایی قابل‌توجهی منتقل نکنید.</p>
+          </>}
+        </section>}
+      </section>
+      <nav className="dashboard-nav reference-bottom-nav" aria-label="Main navigation">
+        <button className={activeTab === 'wallet' ? 'selected' : ''} onClick={() => setActiveTab('wallet')}><Wallet size={20}/><span>Wallet</span></button>
+        <button className={activeTab === 'receive' ? 'selected' : ''} onClick={() => setActiveTab('receive')}><ArrowDownLeft size={20}/><span>Receive</span></button>
+        <button className={activeTab === 'activity' ? 'selected' : ''} onClick={() => setActiveTab('activity')}><Activity size={20}/><span>Activity</span></button>
+        <button className={activeTab === 'dapps' ? 'selected' : ''} onClick={() => setActiveTab('dapps')}><Globe size={20}/><span>DApps</span></button>
+        <button className={activeTab === 'settings' ? 'selected' : ''} onClick={() => setActiveTab('settings')}><Settings size={20}/><span>Settings</span></button>
+      </nav>
+      {notice && <div className="toast" role="status">{notice}</div>}
+    </main>
+  )
 }

@@ -1,47 +1,30 @@
-# DotOne Wallet — independent web wallet foundation
+# My DOTO Wallet
 
-Independent implementation for DotOne Smart Chain. This repository does not copy or fork another wallet application.
+A mobile-first web wallet interface for DotOne Smart Chain (Chain ID 505).
 
-## Implemented in the current web preview
-- React + TypeScript + Vite
-- DotOne network configuration (chain ID 505)
-- Live RPC connectivity and latest block
-- BIP-39 12-word wallet creation and recovery
-- Four-digit app PIN gate (not an encryption key)
-- Browser IndexedDB vault using a random AES-256-GCM key
-- Native DOTO balance lookup and refresh
-- DOTO transaction signing and broadcast through the configured RPC
-- Recent native transaction history through the DotScan-compatible account API
-- Explorer links for account and transaction details
+## Web wallet features in this branch
 
-## Not yet production-ready
-- The browser vault stores its non-extractable CryptoKey in the same browser origin as the encrypted phrase. This is not a strong security boundary against XSS, malicious extensions, or a compromised browser profile.
-- A four-digit PIN has only 10,000 possible values and must not be treated as strong authentication.
-- A web page cannot provide a secure native mobile keystore or a trusted in-app DApp browser by itself.
-- Transaction history depends on explorer API availability and CORS policy.
-- Token discovery, ERC-20 transfers, transaction simulation, fee review, nonce management, multi-account management, EIP-1193/EIP-6963 DApp connectivity, and native Android/iOS secure storage still require implementation and testing.
-- No independent security audit or complete dependency/license audit has been performed.
+- Create or restore an EVM wallet from a BIP-39 recovery phrase.
+- Store the encrypted recovery phrase in IndexedDB using AES-GCM and a non-extractable Web Crypto key; use a four-digit PIN as the local app unlock gate.
+- Read native DOTO balance and network status from the DotOne RPC.
+- Read ERC-20 token balances and add token contracts.
+- Send DOTO transactions signed locally after explicit confirmation.
+- Read standard transaction history from DotScan.
+- Request V3 swap quotes and submit swaps through the configured DotOne contracts.
+- Open DApps in the in-app web frame and use the WalletConnect approval panel.
 
-**Do not use this experimental web preview to store meaningful funds.** Always keep the recovery phrase offline and never share it.
+## Important limitations
 
-## DotOne mainnet
-- Chain ID: 505 (0x1f9)
-- RPC: https://rpc.dotone.online
-- WebSocket: wss://ws.dotone.online
-- Native currency: DOTO (18 decimals)
-- Explorer: https://dotscan.one
+This is experimental software and has not undergone an independent security audit. Do not store significant funds in it. The four-digit PIN is an app-access gate, not a substitute for keeping the recovery phrase safe. Anyone who obtains the recovery phrase can control the wallet.
+
+Market values are quoted in WUSDT when a valid pool is found. The peg of WUSDT to USD is not independently verified, so the app must not label WUSDT values as USD.
+
+The DApp iframe cannot bypass a site's frame restrictions and is not equivalent to a native mobile WebView. Some DApps may require an external browser or a compatible WalletConnect flow.
 
 ## Development
 
-```bash
-npm install
-npm run dev
-npm run build
-```
+- Install dependencies: `npm install`
+- Start local development: `npm run dev`
+- Production build: `npm run build`
 
-## License policy
-No GPL/AGPL wallet source or wallet SDK is copied into this project. Review all direct and transitive dependency licenses before release.
-
-
-## Interface refresh
-The web preview now has a redesigned mobile-first landing experience with a live DotOne network indicator, wallet onboarding actions, public-address balance lookup, and a consistent dark/neon-green visual system. The visual balance card is illustrative and does not represent a real wallet balance. The existing wallet flows remain experimental; see the production-readiness limitations above.
+Before using real funds, independently verify all contract addresses, transaction parameters, and the wallet's security design.
