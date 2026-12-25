@@ -793,7 +793,7 @@ export default function App() {
                   <button type="button" className="pin-key" key={key} disabled={busy} onClick={() => setLockDigits(value => { const next = value.length < 4 ? value + key : value; if (next.length === 4) window.setTimeout(() => { void unlockWithPin(next) }, 0); return next })}><strong>{key}</strong>{key === '2' ? <small>ABC</small> : key === '3' ? <small>DEF</small> : key === '4' ? <small>GHI</small> : key === '5' ? <small>JKL</small> : key === '6' ? <small>MNO</small> : key === '7' ? <small>PQRS</small> : key === '8' ? <small>TUV</small> : key === '9' ? <small>WXYZ</small> : <small>&nbsp;</small>}</button>
                 )}
               </div>
-<p className="pin-security-note">رمز چهاررقمی برای ورود سریع است. اگر هنوز تنظیم نکرده‌اید، با رمز اصلی وارد شوید و آن را در تنظیمات بسازید.</p>
+<p className="pin-security-note">ورود فقط با PIN چهاررقمی انجام می‌شود. در صورت فراموشی PIN، کیف پول را با عبارت بازیابی بازگردانی کنید. اثر انگشت در این نسخه هنوز فعال نیست.</p>
             </section>
             <button className="text-button" onClick={() => { setScreen('restore'); setPin(''); setConfirmPin(''); setLockDigits('') }}>Restore using recovery phrase</button>          </> : screen === 'create' ? <>
             <p className="eyebrow">NEW SELF-CUSTODY WALLET</p><h1>Create your wallet</h1><p className="muted">Your keys are generated on this device and encrypted before being saved.</p>
