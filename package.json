@@ -19,7 +19,8 @@
     "qrcode.react": "^4.2.0",
     "@reown/walletkit": "1.6.0",
     "@walletconnect/core": "2.25.0",
-    "@walletconnect/utils": "2.25.0"
+    "@walletconnect/utils": "2.25.0",
+    "idb": "8.0.3"
   },
   "devDependencies": {
     "@types/react": "latest",
