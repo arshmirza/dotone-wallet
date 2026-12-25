@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import WalletConnectPanel from './WalletConnectPanel'
 import { hasVault, saveMnemonic, unlockMnemonic, clearVault } from './wallet/vault'
+// Web wallet integration: archived dashboard UI with the shared encrypted PIN vault.
 import { Contract, Interface, formatEther, formatUnits, getAddress, isAddress, JsonRpcProvider, WebSocketProvider, parseEther, parseUnits, Wallet as EthersWallet } from 'ethers'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDownLeft, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Eye, EyeOff, KeyRound, LockKeyhole, Fingerprint, Delete, LogOut, Plus, ShieldCheck, RefreshCw, Gem, Wallet, Activity, Settings, Clock3, Globe, ExternalLink, Search, Bookmark, Trash2 } from 'lucide-react'
