@@ -1047,3 +1047,14 @@ body{color:#F5F5F5;font-family:'Vazirmatn',Inter,system-ui,sans-serif}
 .doto-connect-button{background:#D9F313;color:#0A0A0A;border:1px solid #D9F313}
 .doto-address-button{background:#1b1b1b;color:#D9F313;border:1px solid #383838}
 @media(max-width:380px){.doto-brand-name{font-size:14px}.doto-network-pill{font-size:10px;padding:6px 8px}.doto-hero-actions{grid-template-columns:1fr}.doto-home-hero{padding-inline:13px}}
+
+
+/* Embedded standalone live market terminal — isolated from wallet UI. */
+.market-terminal-panel{margin:16px 0 18px;overflow:hidden;border:1px solid #D9F31330;border-radius:18px;background:#0b0d0e;box-shadow:0 12px 30px #0005}
+.market-terminal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#141718;border-bottom:1px solid #ffffff12}
+.market-terminal-heading>div{display:flex;flex-direction:column;gap:3px}
+.market-terminal-heading strong{color:#f5f5f5;font-size:13px;font-weight:850}
+.market-terminal-heading small{color:#929292;font-size:10px}
+.market-terminal-heading>span{color:#D9F313;font-size:10px;font-weight:800;white-space:nowrap}
+.market-terminal-frame{display:block;width:100%;height:min(84vh,980px);min-height:640px;border:0;background:#0b0d0e}
+@media(max-width:480px){.market-terminal-frame{height:82vh;min-height:620px}.market-terminal-heading{padding:10px 11px}}
