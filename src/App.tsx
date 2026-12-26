@@ -898,6 +898,19 @@ export default function App() {
         {activeTab === 'market' && <section className="dashboard-tab-page market-page" dir="rtl">
           <p className="eyebrow">DOTONE ECOSYSTEM</p><h1>Market</h1>
           <p className="muted">نمای کلی شبکه و دارایی بومی DotOne</p>
+          <section className="market-terminal-panel" aria-label="ترمینال بازار ارزهای دیجیتال">
+            <div className="market-terminal-heading">
+              <div><strong>ترمینال زنده ۱۰ ارز</strong><small>قیمت، نمودار، تحلیل و تارگت‌های آماری</small></div>
+              <span>LIVE TERMINAL</span>
+            </div>
+            <iframe
+              className="market-terminal-frame"
+              src="/dotone-wallet/market-terminal.html"
+              title="ترمینال زنده و پیش‌بینی ۱۰ ارز دیجیتال"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </section>
           <button className="primary-btn full" onClick={() => setActiveTab('swap')}>باز کردن صرافی DotOne <Activity size={17}/></button>
           <section className="market-network-card">
             <div className="market-network-top"><span className="reference-coin">D</span><div><strong>DotOne Mainnet</strong><small>شبکه اصلی · Chain ID {CHAIN_ID}</small></div><span className={networkStatus === 'connected' ? 'network-pill online' : 'network-pill'}>{networkStatus === 'connected' ? 'Connected' : networkStatus === 'checking' ? 'Checking' : 'Offline'}</span></div>
