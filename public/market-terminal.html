@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ترمینال ۱۰ ارز دیجیتال | پیش‌بینی زنده و سیگنال معاملات</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Persian Font (Vazirmatn) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-main: #0b0d0e;
+      --bg-card: #141718;
+      --border-card: #222628;
+      --border-hero: #2f3a12;
+      --accent-lime: #cfff04;
+      --accent-red: #ff4d4f;
+      --accent-cyan: #22d3ee;
+      --text-muted: #8b9498;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: #f4f6f8;
+      font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* DoTo Wallet Hero Card Gradient */
+    .hero-card {
+      background:
+        radial-gradient(circle at 88% 12%, rgba(207, 255, 4, 0.16) 0%, rgba(47, 58, 18, 0.28) 38%, rgba(20, 23, 24, 0.96) 78%),
+        #141718;
+      border: 1px solid var(--border-hero);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .doto-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .pulse-lime {
+      animation: pulseLime 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseLime {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(207, 255, 4, 0.55);
+      }
+      50% {
+        opacity: 0.55;
+        box-shadow: 0 0 0 5px rgba(207, 255, 4, 0);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="px-3 py-4 sm:px-5 sm:py-6">
+  <div class="max-w-4xl lg:max-w-6xl mx-auto space-y-4 sm:space-y-5">
+
+    <!-- ==================== 1. HEADER ==================== -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <!-- Brand Badge -->
+        <div class="flex items-center gap-2.5">
+          <div id="header-coin-logo" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-[#141718] border border-[#2f3a12] shrink-0 overflow-hidden shadow-lg shadow-[#cfff04]/5">
+            <span class="text-xs font-black text-[#cfff04]">BTC</span>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-black text-white leading-tight">ترمینال هوشمند ارزهای دیجیتال</h1>
+            <div class="flex items-center gap-1.5 text-[11px] text-[#8b9498] mt-0.5">
+              <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-[#cfff04]"></span>
+              <span id="status-text">در حال همگام‌سازی...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Clock Pill -->
+        <div class="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#141718] border border-[#222628] text-[10px] font-bold">
+          <span id="live-dot-m" class="w-2 h-2 rounded-full bg-[#cfff04] pulse-lime"></span>
+          <span id="last-updated-m" class="tabular text-slate-200">--:--:--</span>
+        </div>
+      </div>
+
+      <!-- Desktop/Shared Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-full bg-[#141718] border border-[#222628] text-[11px] font-semibold">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-[#cfff04] pulse-lime"></span>
+          <span id="live-badge-text" class="text-slate-200">زنده • هر ۱ ثانیه</span>
+          <span class="text-[#3a4044]">|</span>
+          <span id="last-updated" class="tabular text-[#cfff04]">--:--:--</span>
+        </div>
+
+        <select
+          id="exchange-select"
+          aria-label="انتخاب صرافی"
+          class="bg-[#141718] border border-[#222628] text-slate-100 text-xs font-semibold rounded-full px-3.5 py-2 focus:outline-none focus:border-[#cfff04] transition-colors cursor-pointer"
+        >
+          <option value="auto">خودکار (چند صرافی)</option>
+          <option value="binance">Binance</option>
+          <option value="bybit">Bybit</option>
+          <option value="coinbase">Coinbase</option>
+          <option value="kraken">Kraken</option>
+          <option value="sim">شبیه‌ساز آفلاین</option>
+        </select>
+
+        <button
+          id="toggle-live-btn"
+          type="button"
+          class="px-4 py-2 rounded-full bg-[#cfff04] text-[#0b0d0e] text-xs font-extrabold hover:brightness-95 active:scale-95 transition-all cursor-pointer"
+        >
+          توقف زنده
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 2. 10-COIN HORIZONTAL SELECTOR STRIP ==================== -->
+    <nav id="coin-bar" aria-label="انتخاب ارز دیجیتال" class="doto-card rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- Populated dynamically by JS -->
+    </nav>
+
+    <!-- ==================== 3. HERO CARD + LIVE PREDICTION & TRADING SIGNALS ==================== -->
+    <section class="hero-card rounded-3xl p-4 sm:p-6 space-y-5">
+      <!-- Top Row: Token Identity, Live Price & Manual Refresh -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-[#a4aeb2]">
+            <span id="hero-coin-logo" class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 overflow-hidden"></span>
+            <span id="hero-pair-label" class="font-semibold">قیمت لحظه‌ای بیت‌کوین (BTC/USDT)</span>
+            <span id="change-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#1e2514] text-[#cfff04] tabular">
+              +0.00%
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2.5 flex-wrap">
+            <span id="hero-price" class="text-3xl sm:text-5xl font-black tracking-tight text-white tabular">--</span>
+            <span class="text-sm sm:text-base font-extrabold text-[#cfff04]">USDT</span>
+          </div>
+        </div>
+
+        <button
+          id="refresh-btn"
+          type="button"
+          title="به‌روزرسانی دستی"
+          class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 hover:border-[#cfff04] hover:text-[#cfff04] active:scale-90 transition-all shrink-0 cursor-pointer"
+        >
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Segmented Timeframe Selector -->
+      <div class="bg-[#0b0d0e]/85 border border-[#222628] rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="انتخاب تایم‌فریم">
+        <button type="button" data-tf="1m" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-[#8b9498] hover:text-white cursor-pointer">1m</button>
+        <button type="button" data-tf="5m" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-[#8b9498] hover:text-white cursor-pointer">5m</button>
+        <button type="button" data-tf="15m" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-[#cfff04] text-[#0b0d0e] cursor-pointer">15m</button>
+        <button type="button" data-tf="1h" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-[#8b9498] hover:text-white cursor-pointer">1h</button>
+        <button type="button" data-tf="4h" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-[#8b9498] hover:text-white cursor-pointer">4h</button>
+        <button type="button" data-tf="1d" class="tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-[#8b9498] hover:text-white cursor-pointer">1d</button>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- ==================== 4. LIVE PREDICTION (UP / DOWN) ==================== -->
+      <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-white">پیش‌بینی زنده جهت حرکت (بالا یا پایین)</div>
+            <div id="pred-summary" class="text-[11px] text-[#a4aeb2] mt-0.5">
+              تحلیل لحظه‌ای EMA، RSI، MACD، VWAP و فشار حجم
+            </div>
+          </div>
+          <div id="pred-badge" class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-xs font-black bg-[#1c2118] text-[#cfff04] border border-[#2f3a12] shrink-0">
+            در حال محاسبه...
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span class="text-[#cfff04]">احتمال بالا (صعود): <span id="pred-up-pct" class="tabular">50%</span></span>
+            <span class="text-[#ff4d4f]">احتمال پایین (نزول): <span id="pred-down-pct" class="tabular">50%</span></span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-[#0b0d0e] border border-[#222628] overflow-hidden flex p-0.5">
+            <div id="pred-up-bar" class="h-full rounded-r-full bg-[#cfff04] transition-all duration-500" style="width: 50%"></div>
+            <div id="pred-down-bar" class="h-full rounded-l-full bg-[#ff4d4f] transition-all duration-500" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- ==================== 4.5. CURRENT & PREDICTED TARGET PRICES ==================== -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-extrabold text-white">قیمت فعلی و قیمت‌های پیش‌بینی‌شده (Target Prices)</div>
+          <span id="target-tf-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#141718] border border-[#2f3a12] text-[#cfff04]">
+            بازه پیش‌بینی: تایم‌فریم 15m
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Current Price Card -->
+          <div class="rounded-2xl bg-[#0b0d0e]/90 border border-[#222628] p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-[#a4aeb2]">قیمت فعلی</span>
+              <span id="target-cur-symbol" class="text-[10px] font-black text-slate-300">BTC/USDT</span>
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-white tabular" id="target-cur-price">--</div>
+            <div class="text-[10px] font-semibold text-[#8b9498]">آپدیت زنده هر ۱ ثانیه</div>
+          </div>
+
+          <!-- Bullish Target Price Card -->
+          <div class="rounded-2xl bg-[#10180c]/90 border border-[#2f3a12] p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-[#cfff04]">پیش‌بینی صعودی (بالا)</span>
+              <span id="target-bull-pct" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#1e2514] text-[#cfff04] tabular">+0.00%</span>
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-[#cfff04] tabular" id="target-bull-price">--</div>
+            <div class="text-[10px] font-semibold text-[#9fb356]">تارگت صعودی مبتنی بر ATR و روند</div>
+          </div>
+
+          <!-- Bearish Target Price Card -->
+          <div class="rounded-2xl bg-[#1c1012]/90 border border-[#3d1c20] p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-[#ff4d4f]">پیش‌بینی نزولی (پایین)</span>
+              <span id="target-bear-pct" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#2c1517] text-[#ff4d4f] tabular">-0.00%</span>
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-[#ff4d4f] tabular" id="target-bear-price">--</div>
+            <div class="text-[10px] font-semibold text-[#c9797a]">تارگت نزولی مبتنی بر ATR و فشار فروش</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- ==================== 5. LONG / SHORT / SPOT BUY PANEL ==================== -->
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-extrabold text-white">درصد پیشنهاد معاملات (لانگ • شورت • خرید اسپات)</div>
+          <span class="text-[10px] font-semibold text-[#8b9498]">به‌روزرسانی خودکار هر ۱ ثانیه</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Long Card -->
+          <div class="rounded-2xl bg-[#0b0d0e]/85 border border-[#222628] p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-[#cfff04]">لانگ (Long)</span>
+              <span id="long-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1e2514] text-[#cfff04]">متوسط</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="long-pct" class="text-2xl font-black text-white tabular">50%</span>
+              <span class="text-[10px] text-[#8b9498]">خرید اهرم‌دار</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#141718] border border-[#222628] overflow-hidden">
+              <div id="long-bar" class="h-full rounded-full bg-[#cfff04] transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <!-- Short Card -->
+          <div class="rounded-2xl bg-[#0b0d0e]/85 border border-[#222628] p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-[#ff4d4f]">شورت (Short)</span>
+              <span id="short-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2c1517] text-[#ff4d4f]">متوسط</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="short-pct" class="text-2xl font-black text-white tabular">50%</span>
+              <span class="text-[10px] text-[#8b9498]">فروش اهرم‌دار</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#141718] border border-[#222628] overflow-hidden">
+              <div id="short-bar" class="h-full rounded-full bg-[#ff4d4f] transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <!-- Spot Buy Card -->
+          <div class="rounded-2xl bg-[#0b0d0e]/85 border border-[#222628] p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-[#22d3ee]">خرید اسپات (Spot Buy)</span>
+              <span id="spot-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#10262b] text-[#22d3ee]">متوسط</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="spot-pct" class="text-2xl font-black text-white tabular">50%</span>
+              <span class="text-[10px] text-[#8b9498]">انباشت بدون اهرم</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#141718] border border-[#222628] overflow-hidden">
+              <div id="spot-bar" class="h-full rounded-full bg-[#22d3ee] transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strategy Recommendation Bar -->
+        <div id="strategy-rec" class="rounded-2xl bg-[#0b0d0e]/80 border border-[#2f3a12] px-4 py-3 text-xs font-semibold text-slate-200 leading-relaxed">
+          استراتژی پیشنهادی: در حال ارزیابی شرایط بازار...
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. RESPONSIVE CANDLESTICK CHART ==================== -->
+    <section class="doto-card rounded-3xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#cfff04]"></span>
+          <h2 id="chart-title" class="text-xs sm:text-sm font-extrabold text-white">BTC/USDT • 15m</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#8b9498]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-[#cfff04] rounded-full"></span>EMA 9</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-[#60a5fa] rounded-full"></span>EMA 21</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-[#fbbf24] rounded-full"></span>VWAP</span>
+        </div>
+      </div>
+
+      <div class="relative w-full h-[290px] sm:h-[360px] rounded-2xl bg-[#0b0d0e] border border-[#222628] overflow-hidden">
+        <canvas id="crypto-chart"></canvas>
+        <!-- Floating Hover Tooltip -->
+        <div id="chart-tooltip" class="hidden absolute top-2.5 right-2.5 pointer-events-none rounded-xl bg-[#141718]/95 border border-[#2f3a12] px-3 py-2 text-[10px] space-y-1 shadow-xl backdrop-blur">
+          <div id="tt-time" class="text-[#cfff04] font-bold"></div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-200 tabular">
+            <span>O: <b id="tt-o">--</b></span>
+            <span>H: <b id="tt-h">--</b></span>
+            <span>L: <b id="tt-l">--</b></span>
+            <span>C: <b id="tt-c">--</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. TECHNICAL INDICATORS GRID ==================== -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">روند EMA 9/21</div>
+        <div id="ind-ema" class="text-base sm:text-lg font-black text-white">--</div>
+        <div id="ind-ema-note" class="text-[10px] font-semibold text-[#cfff04]">--</div>
+      </div>
+
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">شاخص RSI (14)</div>
+        <div id="ind-rsi" class="text-base sm:text-lg font-black text-white tabular">--</div>
+        <div id="ind-rsi-note" class="text-[10px] font-semibold text-[#cfff04]">--</div>
+      </div>
+
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">هیستوگرام MACD</div>
+        <div id="ind-macd" class="text-base sm:text-lg font-black text-white tabular">--</div>
+        <div id="ind-macd-note" class="text-[10px] font-semibold text-[#cfff04]">--</div>
+      </div>
+
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">شاخص VWAP</div>
+        <div id="ind-vwap" class="text-base sm:text-lg font-black text-white tabular">--</div>
+        <div id="ind-vwap-note" class="text-[10px] font-semibold text-[#8b9498]">--</div>
+      </div>
+
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">نوسان ATR (14)</div>
+        <div id="ind-atr" class="text-base sm:text-lg font-black text-white tabular">--</div>
+        <div id="ind-atr-note" class="text-[10px] font-semibold text-[#8b9498]">--</div>
+      </div>
+
+      <div class="doto-card rounded-2xl p-3.5 space-y-1">
+        <div class="text-[11px] text-[#8b9498]">حمایت / مقاومت</div>
+        <div id="ind-sr" class="text-xs sm:text-sm font-black text-white tabular pt-1">--</div>
+        <div class="text-[10px] font-semibold text-[#8b9498]">محدوده اخیر</div>
+      </div>
+    </section>
+
+    <!-- Footer Disclaimer -->
+    <footer class="text-center text-[11px] text-[#666e72] pb-2">
+      تحلیل‌ها و درصدهای نمایش‌داده‌شده به‌صورت آماری و آموزشی محاسبه می‌شوند و توصیه قطعی مالی نیستند.
+    </footer>
+  </div>
+
+  <script>
+    // ==================== 10 MAJOR COINS CONFIG ====================
+    const COINS = [
+      { id: 'BTC', name: 'بیت‌کوین', pair: 'BTCUSDT', bybit: 'BTCUSDT', coinbase: 'BTC-USD', kraken: 'XBTUSD', decimals: 2, basePrice: 94850, color: '#f7931a', textColor: '#0b0d0e' },
+      { id: 'ETH', name: 'اتریوم', pair: 'ETHUSDT', bybit: 'ETHUSDT', coinbase: 'ETH-USD', kraken: 'ETHUSD', decimals: 2, basePrice: 3365, color: '#627eea', textColor: '#ffffff' },
+      { id: 'SOL', name: 'سولانا', pair: 'SOLUSDT', bybit: 'SOLUSDT', coinbase: 'SOL-USD', kraken: 'SOLUSD', decimals: 2, basePrice: 218.4, color: '#14f195', textColor: '#0b0d0e' },
+      { id: 'BNB', name: 'بی‌ان‌بی', pair: 'BNBUSDT', bybit: 'BNBUSDT', coinbase: null, kraken: null, decimals: 2, basePrice: 688.5, color: '#f3ba2f', textColor: '#0b0d0e' },
+      { id: 'XRP', name: 'ریپل', pair: 'XRPUSDT', bybit: 'XRPUSDT', coinbase: 'XRP-USD', kraken: 'XRPUSD', decimals: 4, basePrice: 2.4180, color: '#e2e8f0', textColor: '#0b0d0e' },
+      { id: 'ADA', name: 'کاردانو', pair: 'ADAUSDT', bybit: 'ADAUSDT', coinbase: 'ADA-USD', kraken: 'ADAUSD', decimals: 4, basePrice: 0.9450, color: '#3b82f6', textColor: '#ffffff' },
+      { id: 'DOGE', name: 'دوج‌کوین', pair: 'DOGEUSDT', bybit: 'DOGEUSDT', coinbase: 'DOGE-USD', kraken: 'XDGUSD', decimals: 4, basePrice: 0.3510, color: '#c2a633', textColor: '#0b0d0e' },
+      { id: 'AVAX', name: 'آوالانچ', pair: 'AVAXUSDT', bybit: 'AVAXUSDT', coinbase: 'AVAX-USD', kraken: 'AVAXUSD', decimals: 2, basePrice: 42.15, color: '#e84142', textColor: '#ffffff' },
+      { id: 'LINK', name: 'چین‌لینک', pair: 'LINKUSDT', bybit: 'LINKUSDT', coinbase: 'LINK-USD', kraken: 'LINKUSD', decimals: 4, basePrice: 22.8500, color: '#375bd2', textColor: '#ffffff' },
+      { id: 'TON', name: 'تون‌کوین', pair: 'TONUSDT', bybit: 'TONUSDT', coinbase: null, kraken: 'TONUSD', decimals: 4, basePrice: 5.8400, color: '#0098ea', textColor: '#ffffff' }
+    ];
+
+    // ==================== INLINE SVG LOGOS ====================
+    function renderTokenLogo(coin, sizeClass = 'w-5 h-5') {
+      const icons = {
+        BTC: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f7931a"/><path fill="#fff" d="M22.2 14.1c.3-2-1.2-3.1-3.3-3.8l.7-2.7-1.7-.4-.6 2.6c-.4-.1-.9-.2-1.3-.3l.7-2.6-1.7-.4-.7 2.7c-.4-.1-.7-.2-1.1-.3l-2.3-.6-.4 1.8s1.2.3 1.2.3c.7.2.8.6.8 1l-.8 3.3c0 0 .1 0 .2.1h-.2l-1.2 4.7c-.1.2-.3.6-.8.4 0 0-1.2-.3-1.2-.3l-.8 1.9 2.2.5c.4.1.8.2 1.2.3l-.7 2.8 1.7.4.7-2.7c.5.1.9.2 1.4.3l-.7 2.7 1.7.4.7-2.8c2.9.5 5.1.3 6-2.3.7-2.1 0-3.3-1.5-4.1 1.1-.3 1.9-1 2.1-2.5zm-3.8 5.3c-.5 2.1-4.1 1-5.2.7l.9-3.7c1.2.3 4.9.9 4.3 3zm.5-5.4c-.5 1.9-3.4.9-4.4.7l.8-3.4c1 .2 4.1.7 3.6 2.7z"/></svg>`,
+        ETH: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#627eea"/><path fill="#fff" fill-opacity=".65" d="M16 5.5v7.8l6.6 2.9z"/><path fill="#fff" d="M16 5.5l-6.6 10.7L16 13.3z"/><path fill="#fff" fill-opacity=".65" d="M16 21.4v5.1l6.6-9.1z"/><path fill="#fff" d="M16 26.5v-5.1l-6.6-4z"/><path fill="#fff" fill-opacity=".25" d="M16 20.1l6.6-3.9L16 13.3z"/><path fill="#fff" fill-opacity=".65" d="M9.4 16.2l6.6 3.9v-6.8z"/></svg>`,
+        SOL: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#141718"/><defs><linearGradient id="solGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9945ff"/><stop offset="100%" stop-color="#14f195"/></linearGradient></defs><path fill="url(#solGrad)" d="M9.6 20.5c.2-.2.5-.3.8-.3h13.5c.5 0 .8.6.4 1l-2.2 2.2c-.2.2-.5.3-.8.3H7.8c-.5 0-.8-.6-.4-1l2.2-2.2zm0-11.2c.2-.2.5-.3.8-.3h13.5c.5 0 .8.6.4 1l-2.2 2.2c-.2.2-.5.3-.8.3H7.8c-.5 0-.8-.6-.4-1l2.2-2.2zm14.7 5.7c-.2-.2-.5-.3-.8-.3H10c-.5 0-.8.6-.4 1l2.2 2.2c.2.2.5.3.8.3h13.5c.5 0 .8-.6.4-1l-2.2-2.2z"/></svg>`,
+        BNB: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f3ba2f"/><path fill="#0b0d0e" d="M16 7.5l2.6 2.6-6.4 6.4-2.6-2.6L16 7.5zm4.6 4.6l2.6 2.6-11.2 11.2-2.6-2.6 11.2-11.2zm-13.2 2.6l2.6-2.6 2 2-2.6 2.6-2-2zm17.2 0l2.6 2.6-6.4 6.4-2.6-2.6 6.4-6.4zM16 17.8l2.6 2.6-2.6 2.6-2.6-2.6 2.6-2.6z"/></svg>`,
+        XRP: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#1d2226"/><path fill="#fff" d="M22.4 9.5h2.3l-5.5 5.4c-1.8 1.8-4.6 1.8-6.4 0L7.3 9.5h2.3l4.3 4.3c1.2 1.2 3 1.2 4.2 0l4.3-4.3zm-12.8 13H7.3l5.5-5.4c1.8-1.8 4.6-1.8 6.4 0l5.5 5.4h-2.3l-4.3-4.3c-1.2-1.2-3-1.2-4.2 0l-4.3 4.3z"/></svg>`,
+        ADA: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#3b82f6"/><circle cx="16" cy="16" r="2.6" fill="#fff"/><circle cx="16" cy="9.2" r="1.6" fill="#fff"/><circle cx="16" cy="22.8" r="1.6" fill="#fff"/><circle cx="10.1" cy="12.6" r="1.6" fill="#fff"/><circle cx="21.9" cy="12.6" r="1.6" fill="#fff"/><circle cx="10.1" cy="19.4" r="1.6" fill="#fff"/><circle cx="21.9" cy="19.4" r="1.6" fill="#fff"/></svg>`,
+        DOGE: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#c2a633"/><path fill="#fff" d="M11.5 9.5H17c4.2 0 6.8 2.5 6.8 6.5s-2.6 6.5-6.8 6.5h-5.5V9.5zm2.9 2.6v7.8h2.4c2.4 0 3.9-1.4 3.9-3.9s-1.5-3.9-3.9-3.9h-2.4z"/><rect x="10.2" y="15.1" width="7.2" height="2.2" rx="1" fill="#fff"/></svg>`,
+        AVAX: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#e84142"/><path fill="#fff" d="M16.9 8.2c-.4-.7-1.4-.7-1.8 0l-6.8 11.9c-.4.7.1 1.6 1 1.6h4.2c.6 0 1.1-.3 1.4-.8l2.2-3.9c.4-.7 1.4-.7 1.8 0l1.6 2.8c.4.7-.1 1.6-1 1.6h-1.1l-1.4 2.4h4.7c.9 0 1.4-.9 1-1.6L16.9 8.2z"/></svg>`,
+        LINK: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#375bd2"/><path fill="#fff" d="M16 7.5l-1.7 1-5 2.9-1.7 1v7.4l1.7 1 5.1 2.9 1.7 1 1.7-1 5-2.9 1.7-1v-7.4l-1.7-1-5-2.9-1.8-1zm-5 12.1v-7.2l5-2.9 5 2.9v7.2l-5 2.9-5-2.9z"/></svg>`,
+        TON: `<svg viewBox="0 0 32 32" class="${sizeClass}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0098ea"/><path fill="#fff" d="M10.1 11.3h11.8c1.7 0 2.8 1.8 2 3.3l-5.1 9.1c-.4.7-1.4.7-1.8 0l-5.1-9.1c-.8-1.5.3-3.3 2-3.3zm5.9 2.3v8.4m0-8.4l-3.9-2.3m3.9 2.3l3.9-2.3" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg>`
+      };
+      return icons[coin.id] || `<span class="inline-flex items-center justify-center ${sizeClass} rounded-full text-[9px] font-black" style="background:${coin.color};color:${coin.textColor}">${coin.id.slice(0, 2)}</span>`;
+    }
+
+    // ==================== STATE ====================
+    const state = {
+      selectedCoinId: 'BTC',
+      exchangeMode: 'auto',
+      activeSource: 'sim',
+      timeframe: '15m',
+      candles: [],
+      coinPrices: {},
+      indicators: null,
+      hoverIndex: -1,
+      chartMeta: null,
+      autoRefresh: true,
+      timerId: null,
+      isFetching: false,
+      requestToken: 0
+    };
+
+    COINS.forEach(c => { state.coinPrices[c.id] = c.basePrice; });
+
+    function getCoin() {
+      return COINS.find(c => c.id === state.selectedCoinId) || COINS[0];
+    }
+
+    // ==================== FORMATTERS ====================
+    function fmtPrice(v, decimals = getCoin().decimals) {
+      if (!Number.isFinite(v)) return '--';
+      return v.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtShort(v) {
+      if (!Number.isFinite(v)) return '--';
+      if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+      return v.toFixed(getCoin().decimals > 2 ? 3 : 2);
+    }
+
+    function tfToSeconds(tf) {
+      const map = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+      return map[tf] || 900;
+    }
+
+    function setStatus(text, isLive = true) {
+      const label = document.getElementById('status-text');
+      const dot = document.getElementById('status-dot');
+      if (label) label.textContent = text;
+      if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${isLive ? 'bg-[#cfff04]' : 'bg-amber-400'}`;
+    }
+
+    function updateTimestamps() {
+      const nowStr = new Date().toLocaleTimeString('fa-IR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const el = document.getElementById('last-updated');
+      const elM = document.getElementById('last-updated-m');
+      if (el) el.textContent = nowStr;
+      if (elM) elM.textContent = nowStr;
+    }
+
+    // ==================== RENDER COIN SELECTOR STRIP ====================
+    function renderCoinBar() {
+      const bar = document.getElementById('coin-bar');
+      if (!bar) return;
+      bar.innerHTML = COINS.map(coin => {
+        const active = coin.id === state.selectedCoinId;
+        const p = state.coinPrices[coin.id] ?? coin.basePrice;
+        return `
+          <button
+            type="button"
+            data-coin="${coin.id}"
+            class="coin-btn shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+              active
+                ? 'bg-[#cfff04] text-[#0b0d0e] shadow-sm'
+                : 'bg-[#0b0d0e]/60 text-[#9aa3a7] hover:text-white border border-transparent hover:border-[#222628]'
+            }"
+          >
+            ${renderTokenLogo(coin, 'w-5 h-5')}
+            <div class="flex flex-col items-start leading-tight">
+              <span class="text-[11px] font-black">${coin.id}</span>
+              <span id="strip-price-${coin.id}" class="text-[9px] font-bold tabular ${active ? 'text-[#0b0d0e]/85' : 'text-[#7f898d]'}">${fmtPrice(p, coin.decimals)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('.coin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextId = btn.dataset.coin;
+          if (nextId === state.selectedCoinId) return;
+          state.selectedCoinId = nextId;
+          state.hoverIndex = -1;
+          state.requestToken += 1;
+          const tt = document.getElementById('chart-tooltip');
+          if (tt) tt.classList.add('hidden');
+          // Immediately seed realistic candles for instant zero-blank switching
+          state.candles = generateSimulatedCandles(getCoin(), state.timeframe);
+          renderCoinBar();
+          updateDashboard();
+          loadData(false);
+        });
+      });
+    }
+
+    // ==================== SIMULATION ENGINE ====================
+    function generateSimulatedCandles(coin, tf, count = 80) {
+      const step = tfToSeconds(tf);
+      const now = Math.floor(Date.now() / 1000);
+      const candles = [];
+      let price = state.coinPrices[coin.id] || coin.basePrice;
+      const volScale = price * 0.0042;
+      const minFloor = coin.basePrice * 0.45;
+
+      for (let i = count; i >= 1; i--) {
+        const time = now - i * step;
+        const drift = Math.sin(i / 8) * (volScale * 0.5) + (Math.random() - 0.48) * volScale;
+        const open = price;
+        const close = Math.max(minFloor, open + drift);
+        const high = Math.max(open, close) + Math.random() * (volScale * 0.65);
+        const low = Math.min(open, close) - Math.random() * (volScale * 0.65);
+        const volume = 160 + Math.random() * 440;
+        candles.push({ time, open, high, low, close, volume });
+        price = close;
+      }
+      state.coinPrices[coin.id] = candles[candles.length - 1].close;
+      return candles;
+    }
+
+    function tickSimulationCandle(coin) {
+      if (!state.candles.length) {
+        state.candles = generateSimulatedCandles(coin, state.timeframe);
+        return;
+      }
+      const last = state.candles[state.candles.length - 1];
+      const delta = (Math.random() - 0.492) * (last.close * 0.0014);
+      last.close = Math.max(coin.basePrice * 0.45, last.close + delta);
+      last.high = Math.max(last.high, last.close);
+      last.low = Math.min(last.low, last.close);
+      last.volume += Math.random() * 18;
+      state.coinPrices[coin.id] = last.close;
+
+      // Subtle live drift on other strip prices
+      COINS.forEach(c => {
+        if (c.id !== coin.id) {
+          const cur = state.coinPrices[c.id] || c.basePrice;
+          state.coinPrices[c.id] = Math.max(c.basePrice * 0.5, cur + (Math.random() - 0.495) * (cur * 0.0005));
+          const el = document.getElementById(`strip-price-${c.id}`);
+          if (el) el.textContent = fmtPrice(state.coinPrices[c.id], c.decimals);
+        }
+      });
+    }
+
+    // ==================== MULTI-EXCHANGE API FETCH ====================
+    async function fetchWithTimeout(url, timeoutMs = 3000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchExchangeCandles(ex, coin, tf) {
+      if (ex === 'binance') {
+        const data = await fetchWithTimeout(`https://api.binance.com/api/v3/klines?symbol=${coin.pair}&interval=${tf}&limit=90`);
+        if (!Array.isArray(data) || !data.length) throw new Error('Empty Binance data');
+        return data.map(k => ({
+          time: Math.floor(k[0] / 1000),
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5])
+        }));
+      }
+      if (ex === 'bybit') {
+        const map = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
+        const json = await fetchWithTimeout(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${coin.bybit}&interval=${map[tf]}&limit=90`);
+        const list = json?.result?.list || [];
+        if (!list.length) throw new Error('Empty Bybit list');
+        return list.reverse().map(k => ({
+          time: Math.floor(parseInt(k[0], 10) / 1000),
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5])
+        }));
+      }
+      if (ex === 'coinbase') {
+        if (!coin.coinbase) throw new Error('Unsupported on Coinbase');
+        const map = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 21600, '1d': 86400 };
+        const data = await fetchWithTimeout(`https://api.exchange.coinbase.com/products/${coin.coinbase}/candles?granularity=${map[tf]}`);
+        if (!Array.isArray(data) || !data.length) throw new Error('Empty Coinbase data');
+        return data.reverse().slice(-90).map(k => ({
+          time: k[0],
+          low: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          open: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5])
+        }));
+      }
+      if (ex === 'kraken') {
+        if (!coin.kraken) throw new Error('Unsupported on Kraken');
+        const map = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 };
+        const json = await fetchWithTimeout(`https://api.kraken.com/0/public/OHLC?pair=${coin.kraken}&interval=${map[tf]}`);
+        const key = Object.keys(json?.result || {}).find(k => k !== 'last');
+        const list = key ? json.result[key] : [];
+        if (!list.length) throw new Error('Empty Kraken list');
+        return list.slice(-90).map(k => ({
+          time: k[0],
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[6])
+        }));
+      }
+      throw new Error('Unknown exchange');
+    }
+
+    // ==================== TECHNICAL INDICATORS ====================
+    function calcEMA(values, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = values[0];
+      for (let i = 0; i < values.length; i++) {
+        prev = i === 0 ? values[i] : values[i] * k + prev * (1 - k);
+        out.push(prev);
+      }
+      return out;
+    }
+
+    function calcRSI(closes, period = 14) {
+      const out = new Array(closes.length).fill(50);
+      if (closes.length <= period) return out;
+      let gain = 0, loss = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gain += diff; else loss -= diff;
+      }
+      let avgG = gain / period;
+      let avgL = loss / period;
+      out[period] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        avgG = (avgG * (period - 1) + (diff > 0 ? diff : 0)) / period;
+        avgL = (avgL * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+        out[i] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
+      }
+      return out;
+    }
+
+    function calcVWAP(candles) {
+      let pv = 0, vol = 0;
+      return candles.map(c => {
+        const tp = (c.high + c.low + c.close) / 3;
+        pv += tp * c.volume;
+        vol += c.volume;
+        return vol > 0 ? pv / vol : c.close;
+      });
+    }
+
+    function calcATR(candles, period = 14) {
+      if (candles.length < 2) return 0;
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const cur = candles[i];
+        const prevClose = candles[i - 1].close;
+        trs.push(Math.max(
+          cur.high - cur.low,
+          Math.abs(cur.high - prevClose),
+          Math.abs(cur.low - prevClose)
+        ));
+      }
+      const slice = trs.slice(-period);
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    }
+
+    function computeIndicators(candles) {
+      const closes = candles.map(c => c.close);
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+      const rsi = calcRSI(closes, 14);
+      const vwap = calcVWAP(candles);
+      const atr = calcATR(candles, 14);
+      const ema12 = calcEMA(closes, 12);
+      const ema26 = calcEMA(closes, 26);
+      const macdLine = ema12.map((v, i) => v - ema26[i]);
+      const macdSignal = calcEMA(macdLine, 9);
+      const macdHist = macdLine.map((v, i) => v - macdSignal[i]);
+      const recent = candles.slice(-36);
+      const support = Math.min(...recent.map(c => c.low));
+      const resistance = Math.max(...recent.map(c => c.high));
+
+      return { ema9, ema21, rsi, vwap, atr, macdHist, support, resistance };
+    }
+
+    // ==================== UPDATE DASHBOARD UI ====================
+    function updateDashboard() {
+      const coin = getCoin();
+      const candles = state.candles;
+      if (!candles.length) return;
+
+      const ind = computeIndicators(candles);
+      state.indicators = ind;
+
+      const i = candles.length - 1;
+      const last = candles[i];
+      state.coinPrices[coin.id] = last.close;
+
+      const refIdx = Math.max(0, i - Math.min(24, i));
+      const changePct = ((last.close - candles[refIdx].close) / candles[refIdx].close) * 100;
+
+      // Update active strip price
+      const stripEl = document.getElementById(`strip-price-${coin.id}`);
+      if (stripEl) stripEl.textContent = fmtPrice(last.close, coin.decimals);
+
+      // Header & Hero logos/labels
+      const headerLogo = document.getElementById('header-coin-logo');
+      if (headerLogo) headerLogo.innerHTML = renderTokenLogo(coin, 'w-7 h-7');
+      const heroLogo = document.getElementById('hero-coin-logo');
+      if (heroLogo) heroLogo.innerHTML = renderTokenLogo(coin, 'w-6 h-6');
+
+      document.getElementById('hero-pair-label').textContent = `قیمت لحظه‌ای ${coin.name} (${coin.id}/USDT)`;
+      document.getElementById('chart-title').textContent = `${coin.id}/USDT • ${state.timeframe}`;
+      document.getElementById('hero-price').textContent = fmtPrice(last.close, coin.decimals);
+
+      const pill = document.getElementById('change-pill');
+      pill.textContent = `${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%`;
+      pill.className = `px-2 py-0.5 rounded-full text-[11px] font-bold tabular ${
+        changePct >= 0 ? 'bg-[#1e2514] text-[#cfff04]' : 'bg-[#2c1517] text-[#ff4d4f]'
+      }`;
+
+      // Prediction Score
+      let score = 0;
+      const factors = [];
+
+      const emaBull = ind.ema9[i] >= ind.ema21[i];
+      score += emaBull ? 1.5 : -1.5;
+      factors.push(emaBull ? 'روند EMA صعودی' : 'روند EMA نزولی');
+
+      const rsiVal = ind.rsi[i];
+      if (rsiVal >= 70) { score -= 1; factors.push('RSI در اشباع خرید'); }
+      else if (rsiVal <= 30) { score += 1; factors.push('RSI در اشباع فروش'); }
+      else if (rsiVal >= 52) { score += 1; factors.push('مومنتوم مثبت RSI'); }
+      else if (rsiVal <= 48) { score -= 1; factors.push('مومنتوم منفی RSI'); }
+
+      const macdBull = ind.macdHist[i] >= 0;
+      score += macdBull ? 1.2 : -1.2;
+      factors.push(macdBull ? 'MACD مثبت' : 'MACD منفی');
+
+      const vwapBull = last.close >= ind.vwap[i];
+      score += vwapBull ? 1 : -1;
+
+      const tail = candles.slice(-6);
+      const buyVol = tail.filter(c => c.close >= c.open).reduce((a, b) => a + b.volume, 0);
+      const sellVol = tail.filter(c => c.close < c.open).reduce((a, b) => a + b.volume, 0);
+      score += buyVol >= sellVol ? 0.8 : -0.8;
+
+      const upPct = Math.max(12, Math.min(88, Math.round(50 + score * 6.8)));
+      const downPct = 100 - upPct;
+
+      document.getElementById('pred-up-pct').textContent = `${upPct}%`;
+      document.getElementById('pred-down-pct').textContent = `${downPct}%`;
+      document.getElementById('pred-up-bar').style.width = `${upPct}%`;
+      document.getElementById('pred-down-bar').style.width = `${downPct}%`;
+      document.getElementById('pred-summary').textContent = factors.slice(0, 3).join(' • ');
+
+      const badge = document.getElementById('pred-badge');
+      if (upPct >= 58) {
+        badge.textContent = `احتمال بالا رفتن ▲ ${upPct}%`;
+        badge.className = 'inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-xs font-black bg-[#cfff04] text-[#0b0d0e] shrink-0';
+      } else if (downPct >= 58) {
+        badge.textContent = `احتمال پایین آمدن ▼ ${downPct}%`;
+        badge.className = 'inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-xs font-black bg-[#ff4d4f] text-white shrink-0';
+      } else {
+        badge.textContent = 'متعادل / رنج ◄►';
+        badge.className = 'inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-xs font-black bg-[#1e2224] text-slate-200 border border-[#343a3d] shrink-0';
+      }
+
+      // Current & Predicted Target Prices (ATR + Trend-Weighted)
+      const atrBase = ind.atr > 0 ? ind.atr : last.close * 0.008;
+      const bullWeight = 0.85 + (upPct / 100) * 1.45;
+      const bearWeight = 0.85 + (downPct / 100) * 1.45;
+      const bullTarget = last.close + atrBase * bullWeight;
+      const bearTarget = Math.max(coin.basePrice * 0.1, last.close - atrBase * bearWeight);
+      const bullDiffPct = ((bullTarget - last.close) / last.close) * 100;
+      const bearDiffPct = ((bearTarget - last.close) / last.close) * 100;
+
+      const targetTfBadge = document.getElementById('target-tf-badge');
+      if (targetTfBadge) targetTfBadge.textContent = `بازه پیش‌بینی: تایم‌فریم ${state.timeframe}`;
+      const targetCurSymbol = document.getElementById('target-cur-symbol');
+      if (targetCurSymbol) targetCurSymbol.textContent = `${coin.id}/USDT`;
+      const targetCurPrice = document.getElementById('target-cur-price');
+      if (targetCurPrice) targetCurPrice.textContent = fmtPrice(last.close, coin.decimals);
+
+      const targetBullPrice = document.getElementById('target-bull-price');
+      if (targetBullPrice) targetBullPrice.textContent = fmtPrice(bullTarget, coin.decimals);
+      const targetBullPct = document.getElementById('target-bull-pct');
+      if (targetBullPct) targetBullPct.textContent = `+${bullDiffPct.toFixed(2)}%`;
+
+      const targetBearPrice = document.getElementById('target-bear-price');
+      if (targetBearPrice) targetBearPrice.textContent = fmtPrice(bearTarget, coin.decimals);
+      const targetBearPct = document.getElementById('target-bear-pct');
+      if (targetBearPct) targetBearPct.textContent = `${bearDiffPct.toFixed(2)}%`;
+
+      // Long / Short / Spot Buy Panel
+      const longPct = upPct;
+      const shortPct = downPct;
+
+      const srSpan = Math.max(last.close * 0.001, ind.resistance - ind.support);
+      const posInRange = Math.max(0, Math.min(1, (last.close - ind.support) / srSpan));
+      let spotScore = 50;
+      spotScore += (1 - posInRange) * 26 - 13;
+      if (rsiVal <= 35) spotScore += 18;
+      else if (rsiVal <= 50) spotScore += 8;
+      else if (rsiVal >= 70) spotScore -= 20;
+      else if (rsiVal >= 62) spotScore -= 8;
+      spotScore += emaBull ? 10 : -4;
+      spotScore += macdBull ? 7 : -3;
+      const spotPct = Math.max(10, Math.min(95, Math.round(spotScore)));
+
+      const strengthLabel = v => (v >= 65 ? 'قوی' : v >= 45 ? 'متوسط' : 'ضعیف');
+
+      document.getElementById('long-pct').textContent = `${longPct}%`;
+      document.getElementById('long-bar').style.width = `${longPct}%`;
+      document.getElementById('long-status').textContent = strengthLabel(longPct);
+
+      document.getElementById('short-pct').textContent = `${shortPct}%`;
+      document.getElementById('short-bar').style.width = `${shortPct}%`;
+      document.getElementById('short-status').textContent = strengthLabel(shortPct);
+
+      document.getElementById('spot-pct').textContent = `${spotPct}%`;
+      document.getElementById('spot-bar').style.width = `${spotPct}%`;
+      document.getElementById('spot-status').textContent = strengthLabel(spotPct);
+
+      const stratRec = document.getElementById('strategy-rec');
+      if (spotPct >= 62 && longPct >= 58) {
+        stratRec.textContent = 'استراتژی پیشنهادی: خرید پله‌ای اسپات یا ورود به لانگ با حد ضرر مشخص زیر حمایت.';
+        stratRec.className = 'rounded-2xl bg-[#161e10] border border-[#cfff04]/40 px-4 py-3 text-xs font-semibold text-[#e9ff8a] leading-relaxed';
+      } else if (shortPct >= 60 && spotPct < 50) {
+        stratRec.textContent = 'استراتژی پیشنهادی: احتیاط در خرید اسپات و تمرکز بر شورت کوتاه‌مدت یا ماندن در نقد.';
+        stratRec.className = 'rounded-2xl bg-[#241315] border border-[#ff4d4f]/40 px-4 py-3 text-xs font-semibold text-[#ffb3b4] leading-relaxed';
+      } else if (spotPct >= 62) {
+        stratRec.textContent = 'استراتژی پیشنهادی: قیمت نزدیک محدوده مناسب برای انباشت پله‌ای اسپات است؛ برای اهرم صبر کنید.';
+        stratRec.className = 'rounded-2xl bg-[#0e2024] border border-[#22d3ee]/40 px-4 py-3 text-xs font-semibold text-[#a5f3fc] leading-relaxed';
+      } else {
+        stratRec.textContent = 'استراتژی پیشنهادی: بازار در وضعیت متعادل و کم‌مومنتوم است؛ مدیریت سرمایه و انتظار برای شکست سطوح توصیه می‌شود.';
+        stratRec.className = 'rounded-2xl bg-[#0b0d0e]/80 border border-[#222628] px-4 py-3 text-xs font-semibold text-slate-300 leading-relaxed';
+      }
+
+      // Technical Cards
+      document.getElementById('ind-ema').textContent = emaBull ? 'صعودی' : 'نزولی';
+      const emaNote = document.getElementById('ind-ema-note');
+      emaNote.textContent = emaBull ? 'EMA9 بالای EMA21' : 'EMA9 زیر EMA21';
+      emaNote.className = `text-[10px] font-semibold ${emaBull ? 'text-[#cfff04]' : 'text-[#ff4d4f]'}`;
+
+      document.getElementById('ind-rsi').textContent = rsiVal.toFixed(1);
+      const rsiNote = document.getElementById('ind-rsi-note');
+      if (rsiVal >= 70) { rsiNote.textContent = 'اشباع خرید'; rsiNote.className = 'text-[10px] font-semibold text-[#ff4d4f]'; }
+      else if (rsiVal <= 30) { rsiNote.textContent = 'اشباع فروش'; rsiNote.className = 'text-[10px] font-semibold text-[#cfff04]'; }
+      else { rsiNote.textContent = rsiVal >= 50 ? 'مومنتوم مثبت' : 'مومنتوم منفی'; rsiNote.className = `text-[10px] font-semibold ${rsiVal >= 50 ? 'text-[#cfff04]' : 'text-[#ff4d4f]'}`; }
+
+      const mh = ind.macdHist[i];
+      document.getElementById('ind-macd').textContent = `${mh >= 0 ? '+' : ''}${mh.toFixed(coin.decimals > 2 ? 4 : 2)}`;
+      const macdNote = document.getElementById('ind-macd-note');
+      macdNote.textContent = mh >= 0 ? 'شتاب صعودی' : 'شتاب نزولی';
+      macdNote.className = `text-[10px] font-semibold ${mh >= 0 ? 'text-[#cfff04]' : 'text-[#ff4d4f]'}`;
+
+      document.getElementById('ind-vwap').textContent = fmtPrice(ind.vwap[i], coin.decimals);
+      const vwapNote = document.getElementById('ind-vwap-note');
+      vwapNote.textContent = vwapBull ? 'قیمت بالای VWAP' : 'قیمت زیر VWAP';
+      vwapNote.className = `text-[10px] font-semibold ${vwapBull ? 'text-[#cfff04]' : 'text-[#ff4d4f]'}`;
+
+      document.getElementById('ind-atr').textContent = fmtPrice(ind.atr, coin.decimals);
+      const atrPct = last.close > 0 ? (ind.atr / last.close) * 100 : 0;
+      document.getElementById('ind-atr-note').textContent = `نوسان ${atrPct.toFixed(2)}%`;
+
+      document.getElementById('ind-sr').textContent = `${fmtShort(ind.support)} / ${fmtShort(ind.resistance)}`;
+
+      drawChart();
+      updateTimestamps();
+    }
+
+    // ==================== HTML5 CANVAS CANDLESTICK CHART ====================
+    function drawChart() {
+      const canvas = document.getElementById('crypto-chart');
+      if (!canvas || !state.candles.length || !state.indicators) return;
+      const coin = getCoin();
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(260, rect.width);
+      const h = Math.max(220, rect.height);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const pad = { top: 18, right: 72, bottom: 24, left: 10 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const candles = state.candles;
+      const ind = state.indicators;
+      const minP = Math.min(...candles.map(c => c.low), ...ind.ema21) * 0.9988;
+      const maxP = Math.max(...candles.map(c => c.high), ...ind.ema21) * 1.0012;
+      const range = Math.max(coin.basePrice * 0.0005, maxP - minP);
+
+      const xFor = idx => pad.left + ((idx + 0.5) / candles.length) * plotW;
+      const yFor = price => pad.top + ((maxP - price) / range) * plotH;
+
+      state.chartMeta = { pad, plotW, plotH, xFor, yFor, w, h };
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid Lines & Price Labels
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px Vazirmatn, sans-serif';
+      ctx.fillStyle = '#8b9498';
+      ctx.textAlign = 'left';
+
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.top + (g / 4) * plotH;
+        const p = maxP - (g / 4) * range;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(fmtPrice(p, coin.decimals), w - pad.right + 6, y + 3.5);
+      }
+
+      // Candlesticks
+      const candleW = Math.max(2, (plotW / candles.length) * 0.62);
+      candles.forEach((c, idx) => {
+        const x = xFor(idx);
+        const isUp = c.close >= c.open;
+        const color = isUp ? '#cfff04' : '#ff4d4f';
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, yFor(c.high));
+        ctx.lineTo(x, yFor(c.low));
+        ctx.stroke();
+
+        const yOpen = yFor(c.open);
+        const yClose = yFor(c.close);
+        ctx.fillStyle = color;
+        ctx.fillRect(x - candleW / 2, Math.min(yOpen, yClose), candleW, Math.max(1.5, Math.abs(yClose - yOpen)));
+      });
+
+      // EMA 9, EMA 21 & VWAP overlays
+      const drawLine = (arr, color, width) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        arr.forEach((val, idx) => {
+          const x = xFor(idx), y = yFor(val);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawLine(ind.vwap, 'rgba(251, 191, 36, 0.78)', 1.2);
+      drawLine(ind.ema21, '#60a5fa', 1.4);
+      drawLine(ind.ema9, '#cfff04', 1.6);
+
+      // Current Price Dashed Line & Tag
+      const lastClose = candles[candles.length - 1].close;
+      const ly = yFor(lastClose);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(207, 255, 4, 0.7)';
+      ctx.beginPath();
+      ctx.moveTo(pad.left, ly);
+      ctx.lineTo(w - pad.right, ly);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#cfff04';
+      ctx.fillRect(w - pad.right + 2, ly - 9, pad.right - 4, 18);
+      ctx.fillStyle = '#0b0d0e';
+      ctx.font = 'bold 10px Vazirmatn, sans-serif';
+      ctx.fillText(fmtPrice(lastClose, coin.decimals), w - pad.right + 5, ly + 3.5);
+
+      // Hover Crosshair
+      if (state.hoverIndex >= 0 && state.hoverIndex < candles.length) {
+        const hx = xFor(state.hoverIndex);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, h - pad.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function handlePointerMove(clientX) {
+      if (!state.chartMeta || !state.candles.length) return;
+      const coin = getCoin();
+      const canvas = document.getElementById('crypto-chart');
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const { pad, plotW } = state.chartMeta;
+      const idx = Math.floor(((x - pad.left) / plotW) * state.candles.length);
+      const tt = document.getElementById('chart-tooltip');
+
+      if (idx >= 0 && idx < state.candles.length) {
+        state.hoverIndex = idx;
+        const c = state.candles[idx];
+        document.getElementById('tt-time').textContent = new Date(c.time * 1000).toLocaleString('fa-IR', {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        document.getElementById('tt-o').textContent = fmtPrice(c.open, coin.decimals);
+        document.getElementById('tt-h').textContent = fmtPrice(c.high, coin.decimals);
+        document.getElementById('tt-l').textContent = fmtPrice(c.low, coin.decimals);
+        document.getElementById('tt-c').textContent = fmtPrice(c.close, coin.decimals);
+        tt.classList.remove('hidden');
+        drawChart();
+      } else {
+        state.hoverIndex = -1;
+        tt.classList.add('hidden');
+        drawChart();
+      }
+    }
+
+    // ==================== NON-BLOCKING DATA LOADER ====================
+    async function loadData(isSilentTick = false) {
+      if (state.isFetching) return;
+
+      const coin = getCoin();
+      const token = state.requestToken;
+
+      if (state.exchangeMode === 'sim') {
+        if (isSilentTick) tickSimulationCandle(coin);
+        else state.candles = generateSimulatedCandles(coin, state.timeframe);
+        state.activeSource = 'sim';
+        setStatus('شبیه‌ساز آفلاین زنده', false);
+        updateDashboard();
+        return;
+      }
+
+      const order = state.exchangeMode === 'auto'
+        ? ['binance', 'bybit', 'coinbase', 'kraken']
+        : [state.exchangeMode];
+
+      state.isFetching = true;
+      try {
+        for (const ex of order) {
+          try {
+            const candles = await fetchExchangeCandles(ex, coin, state.timeframe);
+            if (token !== state.requestToken) return;
+            if (candles && candles.length > 20) {
+              state.candles = candles;
+              state.activeSource = ex;
+              const names = { binance: 'Binance', bybit: 'Bybit', coinbase: 'Coinbase', kraken: 'Kraken' };
+              setStatus(`متصل به ${names[ex]}`, true);
+              updateDashboard();
+              return;
+            }
+          } catch (_) {
+            // Try next exchange silently
+          }
+        }
+
+        if (token !== state.requestToken) return;
+        if (isSilentTick) tickSimulationCandle(coin);
+        else if (!state.candles.length) state.candles = generateSimulatedCandles(coin, state.timeframe);
+        state.activeSource = 'sim';
+        setStatus('حالت زنده شبیه‌سازی‌شده', false);
+        updateDashboard();
+      } finally {
+        state.isFetching = false;
+      }
+    }
+
+    function startAutoRefresh() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        if (state.autoRefresh) loadData(true);
+      }, 1000);
+    }
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const exSelect = document.getElementById('exchange-select');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const toggleBtn = document.getElementById('toggle-live-btn');
+      const liveDot = document.getElementById('live-dot');
+      const liveDotM = document.getElementById('live-dot-m');
+      const liveBadgeText = document.getElementById('live-badge-text');
+      const canvas = document.getElementById('crypto-chart');
+
+      // 1. INSTANT ZERO-BLANK RENDER WITH REALISTIC SIMULATED DATA
+      state.candles = generateSimulatedCandles(getCoin(), state.timeframe);
+      renderCoinBar();
+      setStatus('حالت زنده شبیه‌سازی‌شده', true);
+      updateDashboard();
+
+      // 2. Wire events
+      exSelect.addEventListener('change', (e) => {
+        state.exchangeMode = e.target.value;
+        state.requestToken += 1;
+        loadData(false);
+      });
+
+      refreshBtn.addEventListener('click', () => loadData(false));
+
+      toggleBtn.addEventListener('click', () => {
+        state.autoRefresh = !state.autoRefresh;
+        if (state.autoRefresh) {
+          toggleBtn.textContent = 'توقف زنده';
+          toggleBtn.className = 'px-4 py-2 rounded-full bg-[#cfff04] text-[#0b0d0e] text-xs font-extrabold hover:brightness-95 active:scale-95 transition-all cursor-pointer';
+          liveBadgeText.textContent = 'زنده • هر ۱ ثانیه';
+          liveDot.className = 'w-2 h-2 rounded-full bg-[#cfff04] pulse-lime';
+          liveDotM.className = 'w-2 h-2 rounded-full bg-[#cfff04] pulse-lime';
+          loadData(true);
+        } else {
+          toggleBtn.textContent = 'شروع زنده';
+          toggleBtn.className = 'px-4 py-2 rounded-full bg-[#2c1517] border border-[#ff4d4f]/50 text-[#ff4d4f] text-xs font-extrabold hover:brightness-110 active:scale-95 transition-all cursor-pointer';
+          liveBadgeText.textContent = 'متوقف‌شده';
+          liveDot.className = 'w-2 h-2 rounded-full bg-[#ff4d4f]';
+          liveDotM.className = 'w-2 h-2 rounded-full bg-[#ff4d4f]';
+        }
+      });
+
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timeframe = btn.dataset.tf;
+          state.requestToken += 1;
+          document.querySelectorAll('.tf-btn').forEach(b => {
+            const active = b.dataset.tf === state.timeframe;
+            b.className = `tf-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+              active ? 'bg-[#cfff04] text-[#0b0d0e]' : 'text-[#8b9498] hover:text-white'
+            }`;
+          });
+          state.candles = generateSimulatedCandles(getCoin(), state.timeframe);
+          updateDashboard();
+          loadData(false);
+        });
+      });
+
+      canvas.addEventListener('mousemove', e => handlePointerMove(e.clientX));
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverIndex = -1;
+        document.getElementById('chart-tooltip').classList.add('hidden');
+        drawChart();
+      });
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches && e.touches[0]) handlePointerMove(e.touches[0].clientX);
+      }, { passive: true });
+
+      window.addEventListener('resize', drawChart);
+
+      // 3. Kick off non-blocking background fetch + 1-second live loop
+      loadData(false);
+      startAutoRefresh();
+    });
+  </script>
+</body>
+</html>
